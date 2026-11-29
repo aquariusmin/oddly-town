@@ -90,6 +90,20 @@ import Testing
         #expect(ambient.weather == .snow)
         #expect(ambient == townMode)
     }
+
+    /// `town.json` stores `createdAt` as ISO 8601, which drops fractional seconds.
+    /// The seed must not change across a save and load, or a new town's weather
+    /// changes after its first restart.
+    @Test(arguments: [0.0, 0.2, 0.5, 0.7, 0.999])
+    func seedSurvivesSaveAndLoad(fraction: Double) throws {
+        let state = TownState(createdAt: Date(timeIntervalSince1970: 1_790_000_000 + fraction))
+        try TestSupport.withTempDirectory { dir in
+            let store = JSONFileStore<TownState>(url: dir.appendingPathComponent("town.json"))
+            try store.save(state)
+            let restored = try #require(store.load().value)
+            #expect(restored.weatherSeed == state.weatherSeed)
+        }
+    }
 }
 
 @Suite struct WeatherBehaviourTests {

@@ -67,6 +67,6 @@ public enum WeatherForecast {
 extension TownState {
     /// Gives each town its own weather pattern (two people's towns don't rain on the same days).
     public var weatherSeed: UInt64 {
-        UInt64(bitPattern: Int64(createdAt.timeIntervalSince1970.rounded()))
+        UInt64(bitPattern: Int64(createdAt.timeIntervalSince1970.rounded(.down)))
     }
 }
