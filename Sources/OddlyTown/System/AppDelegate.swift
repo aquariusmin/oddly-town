@@ -5,6 +5,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: AppController?
     private var terminationSignal: DispatchSourceSignal?
+    private var measure: SelfMeasure?
 
     static func main() {
         let app = NSApplication.shared
@@ -16,10 +17,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let controller = AppController(environment: .current())
+        let environment = AppEnvironment.current()
+        let controller = AppController(environment: environment)
         controller.start()
         self.controller = controller
         quitNormallyOnSIGTERM()
+        if let seconds = environment.measureSeconds {
+            let mode = environment.isDeveloper ? "developer mode" : "normal mode"
+            let label = "Ambient \(environment.ambientFramesPerSecond) fps · \(mode)"
+            let measure = SelfMeasure(duration: seconds, label: label, outputDirectory: environment.dataDirectory)
+            measure.start()
+            self.measure = measure
+        }
     }
 
     /// `kill`, launchd and scripts (e.g. `scripts/smoke-run.sh`) stop the app with SIGTERM,

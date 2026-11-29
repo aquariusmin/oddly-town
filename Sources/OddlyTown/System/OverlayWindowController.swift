@@ -77,7 +77,9 @@ final class TownView: SKView {
 /// or Town Mode is open (the overlay steps aside while the big window shows the town).
 @MainActor
 final class OverlayWindowController: NSObject {
-    static let framesPerSecond = 12
+    nonisolated static let defaultFramesPerSecond = 12
+    /// `ODDLY_AMBIENT_FPS` can change it for performance checks; 0 never renders.
+    let framesPerSecond: Int
 
     let panel: OverlayPanel
     let townView: TownView
@@ -94,7 +96,8 @@ final class OverlayWindowController: NSObject {
     private var displaysAsleep = false
     private var redrawTimer: Timer?
 
-    override init() {
+    init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond) {
+        self.framesPerSecond = framesPerSecond
         let defaults = AppSettings()
         let size = CGSize(width: defaults.windowWidth, height: defaults.windowHeight)
         panel = OverlayPanel.make(size: size)
@@ -103,7 +106,7 @@ final class OverlayWindowController: NSObject {
         super.init()
 
         townView.allowsTransparency = true
-        townView.preferredFramesPerSecond = Self.framesPerSecond
+        townView.preferredFramesPerSecond = max(1, framesPerSecond)
         townView.autoresizingMask = [.width, .height]
         townView.presentScene(scene)
         panel.contentView = townView
@@ -125,7 +128,7 @@ final class OverlayWindowController: NSObject {
     }
 
     var isAnimating: Bool {
-        isShown && settings.animationsEnabled && !occluded && !displaysAsleep
+        isShown && settings.animationsEnabled && !occluded && !displaysAsleep && framesPerSecond > 0
     }
 
     /// Visible on screen right now (not hidden by the user, not stepped aside for Town Mode).

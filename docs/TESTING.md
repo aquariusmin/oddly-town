@@ -19,7 +19,7 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 | 6 | 말풍선 | Ambient 마을 클릭 → 4초 안에 다시 클릭 | "Today: …"가 280pt 창 안에 들어감 |
 | 7 | 동작 줄이기 | 시스템 설정 → 손쉬운 사용 → 디스플레이 → 동작 줄이기 (macOS 27: 손쉬운 사용 → 동작) | 구름·나무·연기·빗줄기 멈춤/숨김, 주민은 걸음 |
 | 8 | 로그인 시 열기 | Settings → Startup (개발자 모드가 아닌 `/Applications` 앱) | 로그인 항목에 등장, 로그아웃→로그인 후 자동 실행 |
-| 9 | 성능 | 일반 실행 후 **Terminal.app에서** `scripts/measure-resources.sh -d 300 --max-cpu 1 --max-mem 150` (샌드박스 셸에서는 프로세스 목록을 못 읽음) | 평균 CPU 1% 이하, 메모리 150MB 이하 (결과 붙여넣기) |
+| 9 | 성능 | 실행 중인 앱을 끄고 `"/Applications/Oddly Town.app/Contents/MacOS/OddlyTown" --measure 300` ([자가 측정](#자가-측정---measure), 샌드박스 셸에서도 됨) | 평균 CPU 1% 이하, 메모리 150MB 이하 (출력 붙여넣기) |
 
 문제가 있으면 번호와 함께 스크린샷이나 한 줄 설명을 남겨 주세요. 9번 출력은 그대로 붙여 주시면 됩니다.
 
@@ -164,6 +164,22 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 1. Release로 빌드한 `.app`을 실행합니다. `swift run`의 Debug 빌드는 수치가 높게 나옵니다.
 2. CPU 탭에서 "OddlyTown"을 찾고 업데이트 빈도를 2초로 맞춥니다.
 3. 상태마다 5분씩 % CPU 평균과 메모리를 기록합니다. Energy 탭의 "에너지 영향"도 기록합니다.
+
+### 자가 측정 (`--measure`)
+앱이 자기 CPU 시간(`getrusage`, 모든 스레드)과 physical footprint(`task_info`)를 직접 재고, 요약을 출력한 뒤 종료합니다. `ps`를 쓰지 않으므로 프로세스 목록을 못 읽는 샌드박스 셸에서도 됩니다. 처음 15초(실행, 텍스처 생성)는 빼고 잽니다. 요약은 데이터 폴더의 `measure-<시각>.txt`에도 저장됩니다.
+
+```bash
+APP="/Applications/Oddly Town.app/Contents/MacOS/OddlyTown"   # 실행 중인 Oddly Town은 먼저 종료
+"$APP" --measure 300                                           # 일반 모드, 12 FPS, 5분
+```
+
+**어디에 CPU를 쓰는지 나눠 보기:** `ODDLY_AMBIENT_FPS`로 Ambient FPS만 바꿔 같은 측정을 반복합니다. `0`은 렌더링을 아예 멈춘 상태라, 그때 남는 CPU는 렌더링 밖(타이머, 이벤트, UI)에서 쓰는 몫입니다.
+
+```bash
+for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # 약 13분
+```
+
+측정 중에는 마을이 화면에 보이게 두세요. 다른 창이나 전체 화면 앱에 완전히 가려지면 렌더링이 멈춰서 수치가 낮게 나옵니다.
 
 ### 터미널 샘플링 (기록용)
 `scripts/measure-resources.sh`를 씁니다.

@@ -56,6 +56,18 @@ jobs:
       - name: Smoke run · developer mode (5 s ticks, 60× time)
         run: scripts/smoke-run.sh -d 60 -l dev -- --dev
 
+      # The app's own --measure (works where ps can't). Ambient at 12 fps, then paused
+      # (ODDLY_AMBIENT_FPS=0), to see how much of the CPU is rendering.
+      - name: Self-measure · Ambient 12 fps vs paused
+        run: |
+          app="build/Oddly Town.app/Contents/MacOS/OddlyTown"
+          mkdir -p build/smoke
+          for fps in 12 0; do
+            out="build/smoke/self-measure-fps$fps.txt"
+            ODDLY_AMBIENT_FPS=$fps perl -e 'alarm 120; exec @ARGV' "$app" --measure 30 | tee "$out"
+            grep -q '^CPU  *avg' "$out"
+          done
+
       - name: Resource summary
         if: always()
         run: |
