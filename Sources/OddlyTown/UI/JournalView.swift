@@ -4,7 +4,7 @@ import OddlyTownCore
 /// A few days of the town journal, newest first. Used by Town Status and Town Mode.
 struct JournalView: View {
     let days: [JournalDay]
-    /// Lines shown per day (the newest ones).
+    /// Lines shown per day (`JournalDay.highlights`: level-ups first, then the newest).
     var linesPerDay = Journal.everydayLimit + 2
     var font: Font = .callout
     var showsDayTitles = true
@@ -16,7 +16,7 @@ struct JournalView: View {
                     if showsDayTitles {
                         Text(Self.title(for: day.day)).font(.caption.bold()).foregroundStyle(.secondary)
                     }
-                    ForEach(Array(day.entries.suffix(linesPerDay).enumerated()), id: \.offset) { _, entry in
+                    ForEach(Array(day.highlights(linesPerDay).enumerated()), id: \.offset) { _, entry in
                         Text("· \(entry.text)")
                             .font(font)
                             .fontWeight(entry.isMilestone ? .semibold : .regular)

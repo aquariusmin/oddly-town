@@ -112,6 +112,22 @@ public struct JournalDay: Codable, Equatable, Sendable {
     /// Local calendar day, "yyyy-MM-dd".
     public let day: String
     public internal(set) var entries: [JournalEntry]
+
+    /// Up to `limit` lines for a short list, in the order they happened. Level-ups come
+    /// first, then other milestones, then everyday lines; within each, the newest win.
+    /// (A level-up is written before the arrivals it brings, so "the newest few" alone
+    /// would drop it.)
+    public func highlights(_ limit: Int) -> [JournalEntry] {
+        guard entries.count > limit else { return entries }
+        func rank(_ entry: JournalEntry) -> Int {
+            if entry.key.hasPrefix("level:") { return 0 }
+            return entry.isMilestone ? 1 : 2
+        }
+        let kept = entries.indices
+            .sorted { rank(entries[$0]) != rank(entries[$1]) ? rank(entries[$0]) < rank(entries[$1]) : $0 > $1 }
+            .prefix(max(0, limit))
+        return kept.sorted().map { entries[$0] }
+    }
 }
 
 /// Saved as journal.json, separate from town.json so a damaged journal never costs progress.

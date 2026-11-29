@@ -72,6 +72,8 @@
 - `scripts/measure-resources.sh`: 실행 중인 앱의 CPU(누적 CPU 시간 기준 실제 평균)와 메모리(RSS, macOS에서는 Activity Monitor와 같은 physical footprint)를 CSV로 기록합니다. `--max-cpu`/`--max-mem`으로 목표 미달을 판정합니다.
 
 ### Fixed
+- Town Mode "Today in town"에서 레벨업 줄이 빠지던 문제(#14 실기기 5번). 레벨업은 그에 따른 새 건물보다 먼저 기록되는데, 패널이 최근 3줄만 보여 줘서 Level 2 직후에는 들꽃·가로등·입주 줄만 남았습니다. 이제 짧은 목록(`JournalDay.highlights`)은 레벨업 → 다른 이정표 → 일상 순으로 고르고, 일어난 순서대로 보여 줍니다. Town Status 목록도 같은 규칙을 씁니다. 테스트 1개 추가(총 114개).
+- `scripts/measure-resources.sh`: 샌드박스 셸처럼 프로세스 목록을 못 읽는 환경에서 "앱이 실행 중이 아님" 대신 그 이유를 알려 줍니다(#14 9번).
 - 새 마을의 날씨가 첫 재실행 후 한 번 바뀌던 문제: `town.json`의 `createdAt`은 초 단위(ISO 8601)로 저장되는데 날씨 시드는 반올림을 써서, 생성 시각의 소수부가 0.5 이상이면 시드가 1 달라졌습니다. 시드를 내림으로 바꾸고 저장·복원 테스트를 추가했습니다(총 113개). main CI가 간헐적으로 실패하던 원인입니다.
 - SIGTERM(`kill`, launchd, 스크립트)으로 종료하면 `applicationWillTerminate`를 건너뛰어 마지막 저장이 빠지던 문제. 이제 SIGTERM은 일반 종료(`NSApp.terminate`)로 처리합니다.
 - `TownScene.buildDecorSlots`의 사용하지 않는 변수 경고.

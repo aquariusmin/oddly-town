@@ -54,7 +54,7 @@ struct TownModePanel: View {
         VStack(alignment: .leading, spacing: 6) {
             if model.selection == nil, let today = todaysJournal {
                 Text("Today in town").font(.headline)
-                // The newest three lines; the rest are in Town Status.
+                // Three lines, level-ups first; the rest are in Town Status.
                 JournalView(days: [today], linesPerDay: 3, font: .callout, showsDayTitles: false)
                 Text("Click something to learn about it.").font(.caption).foregroundStyle(.secondary)
             } else {
