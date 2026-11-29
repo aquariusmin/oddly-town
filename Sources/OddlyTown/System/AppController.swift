@@ -152,7 +152,7 @@ final class AppController: NSObject {
 
     /// For `--measure`: which Ambient renderer runs, and its tick/frame counts (timer renderer only).
     var ambientRendererName: String { overlay.rendererName }
-    var ambientFrameCounts: (ticks: Int, draws: Int)? { overlay.frameCounts }
+    var ambientFrameCounts: AmbientFrameCounts? { overlay.frameCounts }
 
     func shutdown() {
         tick()

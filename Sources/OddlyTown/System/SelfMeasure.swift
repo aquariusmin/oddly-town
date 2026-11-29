@@ -18,8 +18,8 @@ final class SelfMeasure: NSObject {
     private let outputDirectory: URL
     private var timer: Timer?
     /// Ambient ticks and frames drawn so far (timer renderer); reported as a difference.
-    var frameCounts: (() -> (ticks: Int, draws: Int)?)?
-    private var startFrames: (ticks: Int, draws: Int)?
+    var frameCounts: (() -> AmbientFrameCounts?)?
+    private var startFrames: AmbientFrameCounts?
 
     private var startCPU = 0.0, startWall = 0.0
     private var lastCPU = 0.0, lastWall = 0.0
@@ -80,6 +80,11 @@ final class SelfMeasure: NSObject {
             let skipped = ticks > 0 ? Double(ticks - draws) / Double(ticks) * 100 : 0
             lines.insert(String(format: "Frames         %d ticks (%.1f/s)  %d drawn (%.1f/s)  %.0f%% skipped",
                                 ticks, Double(ticks) / elapsed, draws, Double(draws) / elapsed, skipped), at: 3)
+            func perCall(_ seconds: Double, _ count: Int) -> Double { count > 0 ? seconds / Double(count) * 1000 : 0 }
+            lines.insert(String(format: "Main thread    update %.2f ms/tick  signature %.2f ms/tick  draw %.2f ms/frame",
+                                perCall(end.updateSeconds - start.updateSeconds, ticks),
+                                perCall(end.signatureSeconds - start.signatureSeconds, ticks),
+                                perCall(end.drawSeconds - start.drawSeconds, draws)), at: 4)
         }
         let report = lines.joined(separator: "\n") + "\n"
         print(report, terminator: "")

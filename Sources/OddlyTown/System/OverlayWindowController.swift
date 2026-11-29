@@ -149,9 +149,12 @@ final class OverlayWindowController: NSObject {
         }
     }
 
-    /// Timer renderer only: (ticks, frames drawn) since launch.
-    var frameCounts: (ticks: Int, draws: Int)? {
-        (townView as? AmbientRenderView).map { ($0.ticks, $0.draws) }
+    /// Timer renderer only: counts and main-thread seconds per step since launch.
+    var frameCounts: AmbientFrameCounts? {
+        (townView as? AmbientRenderView).map {
+            AmbientFrameCounts(ticks: $0.ticks, draws: $0.draws, updateSeconds: $0.updateSeconds,
+                               signatureSeconds: $0.signatureSeconds, drawSeconds: $0.drawSeconds)
+        }
     }
 
     func placeOnPrimaryScreen() {

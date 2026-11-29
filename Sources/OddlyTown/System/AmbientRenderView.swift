@@ -42,6 +42,15 @@ final class ClickDragTracker {
     }
 }
 
+/// Timer-renderer counters for `--measure`.
+struct AmbientFrameCounts {
+    var ticks: Int
+    var draws: Int
+    var updateSeconds: Double
+    var signatureSeconds: Double
+    var drawSeconds: Double
+}
+
 /// What `OverlayWindowController` needs from the view that shows the Ambient town.
 @MainActor
 protocol AmbientTownView: NSView {
@@ -79,6 +88,10 @@ final class AmbientRenderView: NSView, AmbientTownView {
     /// Ticks and frames actually drawn since launch (for `--measure`).
     private(set) var ticks = 0
     private(set) var draws = 0
+    /// Main-thread seconds spent in each step since launch (for `--measure`).
+    private(set) var updateSeconds = 0.0
+    private(set) var signatureSeconds = 0.0
+    private(set) var drawSeconds = 0.0
 
     var isPaused = true {
         didSet {
@@ -176,17 +189,23 @@ final class AmbientRenderView: NSView, AmbientTownView {
 
     @objc private func tick() {
         ticks += 1
-        renderer.update(atTime: CACurrentMediaTime())
+        let start = CACurrentMediaTime()
+        renderer.update(atTime: start)
+        let updated = CACurrentMediaTime()
+        updateSeconds += updated - start
         if snapsToArtPixels { snapPositions() }
         defer { if snapsToArtPixels { restorePositions() } }
 
         let signature = visibleSignature()
+        let hashed = CACurrentMediaTime()
+        signatureSeconds += hashed - updated
         guard needsFrame || signature != lastSignature else { return }
         if draw() {
             lastSignature = signature
             needsFrame = false
             draws += 1
         }
+        drawSeconds += CACurrentMediaTime() - hashed
     }
 
     /// Encodes and presents one frame. False if no drawable was available.
@@ -213,12 +232,16 @@ final class AmbientRenderView: NSView, AmbientTownView {
         hasher.combine(size.width)
         hasher.combine(size.height)
         let toPixels = backingScale
-        func visit(_ node: SKNode) {
+        // One walk down the tree, carrying the parent's scene-space origin and scale
+        // (`convert(_:to:)` per node walks back up the tree every time). Rotation isn't
+        // carried into children; nothing in the town rotates a parent.
+        func visit(_ node: SKNode, x parentX: CGFloat, y parentY: CGFloat, sx: CGFloat, sy: CGFloat) {
             guard !node.isHidden, node.alpha > 0 else { return }
+            let x = parentX + node.position.x * sx
+            let y = parentY + node.position.y * sy
             hasher.combine(ObjectIdentifier(node))
-            let point = node === scene ? .zero : node.convert(CGPoint.zero, to: scene)
-            hasher.combine(Int((point.x * toPixels).rounded()))
-            hasher.combine(Int((point.y * toPixels).rounded()))
+            hasher.combine(Int((x * toPixels).rounded()))
+            hasher.combine(Int((y * toPixels).rounded()))
             hasher.combine(node.alpha)
             hasher.combine(node.xScale)
             hasher.combine(node.yScale)
@@ -241,9 +264,10 @@ final class AmbientRenderView: NSView, AmbientTownView {
                 hasher.combine(shape.strokeColor)
                 hasher.combine(shape.lineWidth)
             }
-            for child in node.children { visit(child) }
+            let childSX = sx * node.xScale, childSY = sy * node.yScale
+            for child in node.children { visit(child, x: x, y: y, sx: childSX, sy: childSY) }
         }
-        visit(scene)
+        visit(scene, x: 0, y: 0, sx: 1, sy: 1)
         return hasher.finalize()
     }
 
