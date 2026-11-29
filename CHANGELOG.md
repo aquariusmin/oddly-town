@@ -79,6 +79,7 @@
 ### Changed
 - 주민에게 1px 외곽선과 눈을 추가했습니다. Pip 셔츠는 세이지 → 청록, Juno 셔츠는 모래 → 자두색으로 바꿨습니다(잔디·길과 구분되지 않던 문제).
 - 땅: 길 가장자리 자국과 잔디 하이라이트.
+- CI: `actions/checkout` v4 → v7, `actions/upload-artifact` v4 → v7 (Node 20 지원 종료 경고 제거). 아티팩트 이름과 zip 형식은 그대로라 `scripts/install-ci-build.sh`는 바뀌지 않습니다.
 
 ### Verified (2026-11-26, CI run 45816224203, macOS 15 · Xcode 16.4 · Swift 6.1.2)
 - Capture Studio를 포함한 앱 타깃이 Mac에서 수정 없이 빌드됩니다. Swift 컴파일러 경고 0개.

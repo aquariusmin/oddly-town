@@ -17,7 +17,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Toolchain
         run: |
@@ -80,7 +80,7 @@ jobs:
             ditto -c -k --keepParent "build/Oddly Town.app" "build/Oddly-Town-${GITHUB_SHA::7}.zip"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: oddly-town-macos-${{ github.sha }}
@@ -97,6 +97,6 @@ jobs:
     container: swift:6.0-jammy
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test (OddlyTownCore)
         run: swift test
