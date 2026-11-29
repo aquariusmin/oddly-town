@@ -181,7 +181,15 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 
 측정 중에는 마을이 화면에 보이게 두세요. 다른 창이나 전체 화면 앱에 완전히 가려지면 렌더링이 멈춰서 수치가 낮게 나옵니다.
 
-**렌더 통계:** `ODDLY_RENDER_STATS=1 "$APP"`으로 실행하면 Ambient 마을 오른쪽 아래에 SpriteKit의 FPS, 노드 수, draw call 수, quad 수가 표시됩니다.
+**렌더러 비교:** Ambient는 기본으로 자체 타이머 렌더러(`SKRenderer`)를 씁니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. `--measure` 요약에 `Frames` 줄(틱 수, 실제로 그린 프레임 수, 건너뛴 비율)이 추가됩니다.
+
+```bash
+ODDLY_AMBIENT_RENDERER=skview "$APP" --measure 180   # 예전 방식 (SpriteKit 자체 루프)
+"$APP" --measure 180                                 # 기본: 타이머 렌더러
+ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180            # 타이머 렌더러 + 아트픽셀 맞춤 (실험, 기본 꺼짐)
+```
+
+**렌더 통계:** `ODDLY_AMBIENT_RENDERER=skview ODDLY_RENDER_STATS=1 "$APP"`으로 실행하면 Ambient 마을 오른쪽 아래에 SpriteKit의 FPS, 노드 수, draw call 수, quad 수가 표시됩니다(SKView 렌더러에서만).
 
 **CPU 샘플:** 활성 상태 보기 → OddlyTown 선택 → 상단 ⋯ 메뉴 → "프로세스 샘플링"을 누르면 10초 동안의 호출 트리가 텍스트로 나옵니다. "다른 이름으로 저장"한 파일을 그대로 첨부하면 됩니다.
 
@@ -195,6 +203,8 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 | 0 (정지) | 0.01% | 16.8 MB |
 
 CPU ≈ 0.78% + 0.21% × FPS. FPS와 상관없는 고정 비용(약 0.8%)과 프레임당 약 1.7ms가 있어서, FPS를 낮추는 것만으로는 1% 목표에 닿지 않습니다(1 FPS여도 약 1%).
+
+같은 날 렌더 진단(`c7c7111`, `ODDLY_RENDER_STATS=1`): nodes 100, draws 15, quads 33, 실제 15 FPS(설정 12, 60Hz ÷ 4). 프로세스 샘플에서 `CVDisplayLink` 스레드가 매 vsync 깨어나 메인 스레드로 넘기는 것이 보여서, 고정 비용은 SpriteKit 디스플레이 링크로 판단했습니다. draw call은 이미 적어서 텍스처 아틀라스는 효과가 작다고 봤습니다.
 
 ### 터미널 샘플링 (기록용)
 `scripts/measure-resources.sh`를 씁니다.

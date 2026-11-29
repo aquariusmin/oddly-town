@@ -81,6 +81,7 @@
 - `TownScene.buildDecorSlots`의 사용하지 않는 변수 경고.
 
 ### Changed
+- **Ambient 렌더링:** SpriteKit 자체 루프(`SKView`) 대신 자체 타이머로 `SKRenderer`를 돌립니다. 실기기 진단(#14)에서 SKView의 디스플레이 링크가 FPS와 관계없이 화면 주사율(60Hz)마다 깨어나 약 0.8% CPU를 쓰는 것을 확인했습니다. 이제 12 FPS 타이머만 돌고(실제 12 FPS, 전에는 15), 보이는 상태(노드 위치·텍스처·색·투명도·글자)가 직전 프레임과 같으면 그리지 않습니다. 장면·주민 행동·애니메이션 코드는 그대로이고, Town Mode와 Capture Studio는 계속 SKView를 씁니다. `ODDLY_AMBIENT_RENDERER=skview`로 예전 방식을, `ODDLY_AMBIENT_SNAP=1`로 아트픽셀 맞춤(실험)을 켤 수 있습니다. `--measure` 요약에 그린 프레임 수와 건너뛴 비율이 나옵니다.
 - 주민에게 1px 외곽선과 눈을 추가했습니다. Pip 셔츠는 세이지 → 청록, Juno 셔츠는 모래 → 자두색으로 바꿨습니다(잔디·길과 구분되지 않던 문제).
 - 땅: 길 가장자리 자국과 잔디 하이라이트.
 - CI: `actions/checkout` v4 → v7, `actions/upload-artifact` v4 → v7 (Node 20 지원 종료 경고 제거). 아티팩트 이름과 zip 형식은 그대로라 `scripts/install-ci-build.sh`는 바뀌지 않습니다.

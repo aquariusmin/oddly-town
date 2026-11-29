@@ -31,48 +31,9 @@ final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// SKView that turns a click into `onClick`, a double-click into `onDoubleClick`
-/// and a drag into moving the window.
-final class TownView: SKView {
-    var onClick: (() -> Void)?
-    var onDoubleClick: (() -> Void)?
-    var onDragEnded: (() -> Void)?
-    var dragEnabled = true
-
-    private var mouseDownLocation: NSPoint?
-    private var windowOriginAtMouseDown: NSPoint?
-    private var dragged = false
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func mouseDown(with event: NSEvent) {
-        mouseDownLocation = NSEvent.mouseLocation
-        windowOriginAtMouseDown = window?.frame.origin
-        dragged = false
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard dragEnabled, let start = mouseDownLocation, let origin = windowOriginAtMouseDown, let window else { return }
-        let now = NSEvent.mouseLocation
-        let dx = now.x - start.x, dy = now.y - start.y
-        if !dragged && hypot(dx, dy) < 3 { return }
-        dragged = true
-        window.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy))
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        if dragged {
-            onDragEnded?()
-        } else if mouseDownLocation != nil {
-            // The first click of a double-click still shows the status bubble; that's harmless.
-            if event.clickCount >= 2 { onDoubleClick?() } else { onClick?() }
-        }
-        mouseDownLocation = nil
-        dragged = false
-    }
-}
-
 /// Owns the Ambient Mode panel and decides when SpriteKit should render at all.
+/// The town is drawn by `AmbientRenderView` (own timer, skips unchanged frames), or by
+/// SpriteKit's `TownView` with `ODDLY_AMBIENT_RENDERER=skview` or when Metal is missing.
 /// Rendering stops when the town is hidden, paused, occluded, the displays sleep,
 /// or Town Mode is open (the overlay steps aside while the big window shows the town).
 @MainActor
@@ -82,7 +43,9 @@ final class OverlayWindowController: NSObject {
     let framesPerSecond: Int
 
     let panel: OverlayPanel
-    let townView: TownView
+    let townView: any AmbientTownView
+    /// "timer" or "skview", for `--measure` labels.
+    let rendererName: String
     let scene: TownScene
 
     var onClick: (() -> Void)?
@@ -96,30 +59,41 @@ final class OverlayWindowController: NSObject {
     private var displaysAsleep = false
     private var redrawTimer: Timer?
 
-    init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond, showsRenderStats: Bool = false) {
+    init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond, showsRenderStats: Bool = false,
+         usesSKView: Bool = false, snapsToArtPixels: Bool = false) {
         self.framesPerSecond = framesPerSecond
         let defaults = AppSettings()
         let size = CGSize(width: defaults.windowWidth, height: defaults.windowHeight)
         panel = OverlayPanel.make(size: size)
-        townView = TownView(frame: NSRect(origin: .zero, size: size))
-        scene = TownScene(pixelScale: defaults.pixelScale, interactive: false)
+        let scene = TownScene(pixelScale: defaults.pixelScale, interactive: false)
+        self.scene = scene
+        let frame = NSRect(origin: .zero, size: size)
+        if !usesSKView, let view = AmbientRenderView(frame: frame, scene: scene, artRoot: scene.world,
+                                                     framesPerSecond: framesPerSecond, snapsToArtPixels: snapsToArtPixels) {
+            townView = view
+            rendererName = snapsToArtPixels ? "timer, art-pixel snap" : "timer"
+        } else {
+            let view = TownView(frame: frame)
+            view.allowsTransparency = true
+            view.preferredFramesPerSecond = max(1, framesPerSecond)
+            if showsRenderStats {
+                view.showsFPS = true
+                view.showsNodeCount = true
+                view.showsDrawCount = true
+                view.showsQuadCount = true
+            }
+            view.presentScene(scene)
+            townView = view
+            rendererName = "skview"
+        }
         super.init()
 
-        townView.allowsTransparency = true
-        townView.preferredFramesPerSecond = max(1, framesPerSecond)
-        if showsRenderStats {
-            townView.showsFPS = true
-            townView.showsNodeCount = true
-            townView.showsDrawCount = true
-            townView.showsQuadCount = true
-        }
         townView.autoresizingMask = [.width, .height]
-        townView.presentScene(scene)
         panel.contentView = townView
 
-        townView.onClick = { [weak self] in self?.onClick?() }
-        townView.onDoubleClick = { [weak self] in self?.onDoubleClick?() }
-        townView.onDragEnded = { [weak self] in
+        townView.tracker.onClick = { [weak self] in self?.onClick?() }
+        townView.tracker.onDoubleClick = { [weak self] in self?.onDoubleClick?() }
+        townView.tracker.onDragEnded = { [weak self] in
             guard let self else { return }
             self.onMoved?(self.panel.frame.origin)
         }
@@ -153,7 +127,7 @@ final class OverlayWindowController: NSObject {
         settings = new
 
         panel.ignoresMouseEvents = new.clickThrough
-        townView.dragEnabled = !new.clickThrough
+        townView.tracker.dragEnabled = !new.clickThrough
         panel.level = new.floatAboveWindows ? .floating : OverlayPanel.desktopLevel
         var behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         if new.showOverFullScreenApps { behavior.insert(.fullScreenAuxiliary) }
@@ -173,6 +147,11 @@ final class OverlayWindowController: NSObject {
         } else {
             panel.orderOut(nil)
         }
+    }
+
+    /// Timer renderer only: (ticks, frames drawn) since launch.
+    var frameCounts: (ticks: Int, draws: Int)? {
+        (townView as? AmbientRenderView).map { ($0.ticks, $0.draws) }
     }
 
     func placeOnPrimaryScreen() {
