@@ -96,7 +96,7 @@ final class OverlayWindowController: NSObject {
     private var displaysAsleep = false
     private var redrawTimer: Timer?
 
-    init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond) {
+    init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond, showsRenderStats: Bool = false) {
         self.framesPerSecond = framesPerSecond
         let defaults = AppSettings()
         let size = CGSize(width: defaults.windowWidth, height: defaults.windowHeight)
@@ -107,6 +107,12 @@ final class OverlayWindowController: NSObject {
 
         townView.allowsTransparency = true
         townView.preferredFramesPerSecond = max(1, framesPerSecond)
+        if showsRenderStats {
+            townView.showsFPS = true
+            townView.showsNodeCount = true
+            townView.showsDrawCount = true
+            townView.showsQuadCount = true
+        }
         townView.autoresizingMask = [.width, .height]
         townView.presentScene(scene)
         panel.contentView = townView
