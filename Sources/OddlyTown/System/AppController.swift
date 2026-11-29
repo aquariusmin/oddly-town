@@ -80,7 +80,8 @@ final class AppController: NSObject {
         let journal = journalLoad.value ?? Journal()
 
         self.environment = environment
-        overlay = OverlayWindowController(framesPerSecond: environment.ambientFramesPerSecond)
+        overlay = OverlayWindowController(framesPerSecond: environment.ambientFramesPerSecond,
+                                          showsRenderStats: environment.showsRenderStats)
         self.engine = engine
         self.townStore = townStore
         self.settingsStore = settingsStore

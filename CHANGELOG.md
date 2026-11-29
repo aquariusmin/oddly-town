@@ -71,6 +71,7 @@
 - `scripts/smoke-run.sh`: 번들 앱을 실행해 계속 살아 있는지 확인하고, CPU·메모리를 샘플링한 뒤 SIGTERM으로 끄고 `town.json`이 저장됐는지 확인합니다.
 - `scripts/measure-resources.sh`: 실행 중인 앱의 CPU(누적 CPU 시간 기준 실제 평균)와 메모리(RSS, macOS에서는 Activity Monitor와 같은 physical footprint)를 CSV로 기록합니다. `--max-cpu`/`--max-mem`으로 목표 미달을 판정합니다.
 - 성능 자가 측정: `OddlyTown --measure [초]`가 자기 CPU·메모리를 재서 요약을 출력하고 종료합니다(`ps`가 막힌 셸에서도 동작, #14 9번). `ODDLY_AMBIENT_FPS=<0–60>`으로 Ambient FPS를 바꿔 렌더링 몫을 나눠 볼 수 있고, CI가 12 FPS와 정지 상태를 30초씩 잽니다.
+- `ODDLY_RENDER_STATS=1`: Ambient 마을에 SpriteKit 렌더 통계(FPS, 노드, draw call, quad)를 표시합니다. CPU가 어디서 드는지 진단하는 용도입니다.
 
 ### Fixed
 - Town Mode "Today in town"에서 레벨업 줄이 빠지던 문제(#14 실기기 5번). 레벨업은 그에 따른 새 건물보다 먼저 기록되는데, 패널이 최근 3줄만 보여 줘서 Level 2 직후에는 들꽃·가로등·입주 줄만 남았습니다. 이제 짧은 목록(`JournalDay.highlights`)은 레벨업 → 다른 이정표 → 일상 순으로 고르고, 일어난 순서대로 보여 줍니다. Town Status 목록도 같은 규칙을 씁니다. 테스트 1개 추가(총 114개).

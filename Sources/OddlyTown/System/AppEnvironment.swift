@@ -9,6 +9,7 @@ import Foundation
 /// Performance checks (work in normal mode too):
 /// - `--measure [seconds]` times the app's own CPU and memory, then quits (`SelfMeasure`).
 /// - `ODDLY_AMBIENT_FPS=<0–60>` overrides Ambient Mode's frame rate; 0 keeps it paused.
+/// - `ODDLY_RENDER_STATS=1` shows SpriteKit's FPS, node, draw and quad counts on the Ambient town.
 struct AppEnvironment {
     let isDeveloper: Bool
     let timeScale: Double
@@ -17,6 +18,7 @@ struct AppEnvironment {
     let ambientFramesPerSecond: Int
     /// Set by `--measure`.
     let measureSeconds: TimeInterval?
+    let showsRenderStats: Bool
 
     static func current() -> AppEnvironment {
         let env = ProcessInfo.processInfo.environment
@@ -35,7 +37,8 @@ struct AppEnvironment {
             tickInterval: isDeveloper ? 5 : 60,
             dataDirectory: base.appendingPathComponent(folder, isDirectory: true),
             ambientFramesPerSecond: fps,
-            measureSeconds: parseMeasure(CommandLine.arguments)
+            measureSeconds: parseMeasure(CommandLine.arguments),
+            showsRenderStats: env["ODDLY_RENDER_STATS"] == "1"
         )
     }
 
