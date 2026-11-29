@@ -24,8 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitNormallyOnSIGTERM()
         if let seconds = environment.measureSeconds {
             let mode = environment.isDeveloper ? "developer mode" : "normal mode"
-            let label = "Ambient \(environment.ambientFramesPerSecond) fps · \(mode)"
+            let label = "Ambient \(environment.ambientFramesPerSecond) fps · \(controller.ambientRendererName) · \(mode)"
             let measure = SelfMeasure(duration: seconds, label: label, outputDirectory: environment.dataDirectory)
+            measure.frameCounts = { [weak controller] in controller?.ambientFrameCounts }
             measure.start()
             self.measure = measure
         }

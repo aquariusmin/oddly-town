@@ -1,0 +1,296 @@
+import AppKit
+import Metal
+import QuartzCore
+import SpriteKit
+
+/// Click / double-click / drag-to-move handling shared by both Ambient views.
+@MainActor
+final class ClickDragTracker {
+    var onClick: (() -> Void)?
+    var onDoubleClick: (() -> Void)?
+    var onDragEnded: (() -> Void)?
+    var dragEnabled = true
+
+    private var mouseDownLocation: NSPoint?
+    private var windowOriginAtMouseDown: NSPoint?
+    private var dragged = false
+
+    func mouseDown(in window: NSWindow?) {
+        mouseDownLocation = NSEvent.mouseLocation
+        windowOriginAtMouseDown = window?.frame.origin
+        dragged = false
+    }
+
+    func mouseDragged(in window: NSWindow?) {
+        guard dragEnabled, let start = mouseDownLocation, let origin = windowOriginAtMouseDown, let window else { return }
+        let now = NSEvent.mouseLocation
+        let dx = now.x - start.x, dy = now.y - start.y
+        if !dragged && hypot(dx, dy) < 3 { return }
+        dragged = true
+        window.setFrameOrigin(NSPoint(x: origin.x + dx, y: origin.y + dy))
+    }
+
+    func mouseUp(_ event: NSEvent) {
+        if dragged {
+            onDragEnded?()
+        } else if mouseDownLocation != nil {
+            // The first click of a double-click still shows the status bubble; that's harmless.
+            if event.clickCount >= 2 { onDoubleClick?() } else { onClick?() }
+        }
+        mouseDownLocation = nil
+        dragged = false
+    }
+}
+
+/// Timer-renderer counters for `--measure`.
+struct AmbientFrameCounts {
+    var ticks: Int
+    var draws: Int
+    var updateSeconds: Double
+    var signatureSeconds: Double
+    var drawSeconds: Double
+}
+
+/// What `OverlayWindowController` needs from the view that shows the Ambient town.
+@MainActor
+protocol AmbientTownView: NSView {
+    var tracker: ClickDragTracker { get }
+    var isPaused: Bool { get set }
+}
+
+/// The default Ambient view: SpriteKit's own render loop.
+/// Its display link wakes on every screen refresh even at a low frame rate.
+final class TownView: SKView, AmbientTownView {
+    let tracker = ClickDragTracker()
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { tracker.mouseDown(in: window) }
+    override func mouseDragged(with event: NSEvent) { tracker.mouseDragged(in: window) }
+    override func mouseUp(with event: NSEvent) { tracker.mouseUp(event) }
+}
+
+/// Ambient view that draws the scene with `SKRenderer` from a plain timer, so nothing wakes
+/// between frames (no display link), and that skips drawing when a frame would look the
+/// same as the last one.
+///
+/// Each tick runs the scene's actions (`update(atTime:)`, cheap), then hashes what's visible:
+/// every shown node's on-screen position in device pixels, texture, colour, alpha, scale and
+/// text. Only when that changes does it encode and present a frame (the expensive part).
+///
+/// `snapsToArtPixels` (`ODDLY_AMBIENT_SNAP=1`, off by default) rounds every position inside
+/// `artRoot` to whole art pixels for the frame, then puts the real positions back so actions
+/// carry on unchanged. Slow movement then only redraws when it crosses a pixel.
+final class AmbientRenderView: NSView, AmbientTownView {
+    let tracker = ClickDragTracker()
+    let framesPerSecond: Int
+    let snapsToArtPixels: Bool
+
+    /// Ticks and frames actually drawn since launch (for `--measure`).
+    private(set) var ticks = 0
+    private(set) var draws = 0
+    /// Main-thread seconds spent in each step since launch (for `--measure`).
+    private(set) var updateSeconds = 0.0
+    private(set) var signatureSeconds = 0.0
+    private(set) var drawSeconds = 0.0
+
+    var isPaused = true {
+        didSet {
+            guard isPaused != oldValue else { return }
+            if isPaused { stopTimer() } else { needsFrame = true; startTimer() }
+        }
+    }
+
+    private let scene: SKScene
+    private let artRoot: SKNode
+    private let metalLayer = CAMetalLayer()
+    private let commandQueue: MTLCommandQueue
+    private let renderer: SKRenderer
+    private var timer: Timer?
+    private var needsFrame = true
+    private var lastSignature: Int?
+    private var savedPositions: [(SKNode, CGPoint)] = []
+
+    /// nil when Metal isn't available; the caller falls back to `TownView`.
+    init?(frame: NSRect, scene: SKScene, artRoot: SKNode, framesPerSecond: Int, snapsToArtPixels: Bool) {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
+        self.scene = scene
+        self.artRoot = artRoot
+        self.framesPerSecond = max(1, framesPerSecond)
+        self.snapsToArtPixels = snapsToArtPixels
+        commandQueue = queue
+        renderer = SKRenderer(device: device)
+        renderer.scene = scene
+        renderer.ignoresSiblingOrder = false
+        super.init(frame: frame)
+
+        metalLayer.device = device
+        metalLayer.pixelFormat = .bgra8Unorm
+        metalLayer.framebufferOnly = true
+        metalLayer.isOpaque = false
+        metalLayer.backgroundColor = NSColor.clear.cgColor
+        layer = metalLayer // layer-hosting: set the layer before wantsLayer
+        wantsLayer = true
+        updateDrawableSize()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    // MARK: Mouse
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { tracker.mouseDown(in: window) }
+    override func mouseDragged(with event: NSEvent) { tracker.mouseDragged(in: window) }
+    override func mouseUp(with event: NSEvent) { tracker.mouseUp(event) }
+
+    // MARK: Size
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        updateDrawableSize()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        updateDrawableSize()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateDrawableSize()
+    }
+
+    private var backingScale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+
+    private func updateDrawableSize() {
+        let scale = backingScale
+        metalLayer.contentsScale = scale
+        metalLayer.drawableSize = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+        needsFrame = true
+    }
+
+    // MARK: Frames
+
+    private func startTimer() {
+        guard timer == nil else { return }
+        let interval = 1 / Double(framesPerSecond)
+        let repeating = Timer(timeInterval: interval, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
+        repeating.tolerance = interval * 0.1
+        RunLoop.main.add(repeating, forMode: .common)
+        timer = repeating
+        tick()
+    }
+
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    @objc private func tick() {
+        ticks += 1
+        let start = CACurrentMediaTime()
+        renderer.update(atTime: start)
+        let updated = CACurrentMediaTime()
+        updateSeconds += updated - start
+        if snapsToArtPixels { snapPositions() }
+        defer { if snapsToArtPixels { restorePositions() } }
+
+        let signature = visibleSignature()
+        let hashed = CACurrentMediaTime()
+        signatureSeconds += hashed - updated
+        guard needsFrame || signature != lastSignature else { return }
+        if draw() {
+            lastSignature = signature
+            needsFrame = false
+            draws += 1
+        }
+        drawSeconds += CACurrentMediaTime() - hashed
+    }
+
+    /// Encodes and presents one frame. False if no drawable was available.
+    private func draw() -> Bool {
+        guard let drawable = metalLayer.nextDrawable(), let buffer = commandQueue.makeCommandBuffer() else { return false }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        pass.colorAttachments[0].storeAction = .store
+        let size = metalLayer.drawableSize
+        renderer.render(withViewport: CGRect(origin: .zero, size: size), commandBuffer: buffer, renderPassDescriptor: pass)
+        buffer.present(drawable)
+        buffer.commit()
+        return true
+    }
+
+    // MARK: Change detection
+
+    /// A hash of everything that affects the picture. Positions are compared in whole device pixels.
+    private func visibleSignature() -> Int {
+        var hasher = Hasher()
+        let size = metalLayer.drawableSize
+        hasher.combine(size.width)
+        hasher.combine(size.height)
+        let toPixels = backingScale
+        // One walk down the tree, carrying the parent's scene-space origin and scale
+        // (`convert(_:to:)` per node walks back up the tree every time). Rotation isn't
+        // carried into children; nothing in the town rotates a parent.
+        func visit(_ node: SKNode, x parentX: CGFloat, y parentY: CGFloat, sx: CGFloat, sy: CGFloat) {
+            guard !node.isHidden, node.alpha > 0 else { return }
+            let x = parentX + node.position.x * sx
+            let y = parentY + node.position.y * sy
+            hasher.combine(ObjectIdentifier(node))
+            hasher.combine(Int((x * toPixels).rounded()))
+            hasher.combine(Int((y * toPixels).rounded()))
+            hasher.combine(node.alpha)
+            hasher.combine(node.xScale)
+            hasher.combine(node.yScale)
+            hasher.combine(node.zRotation)
+            hasher.combine(node.zPosition)
+            if let sprite = node as? SKSpriteNode {
+                hasher.combine(sprite.texture.map(ObjectIdentifier.init))
+                hasher.combine(sprite.size.width)
+                hasher.combine(sprite.size.height)
+                hasher.combine(sprite.color)
+                hasher.combine(sprite.colorBlendFactor)
+            } else if let label = node as? SKLabelNode {
+                hasher.combine(label.text)
+                hasher.combine(label.fontColor)
+                hasher.combine(label.fontSize)
+                hasher.combine(label.fontName)
+            } else if let shape = node as? SKShapeNode {
+                hasher.combine(shape.path.map(ObjectIdentifier.init))
+                hasher.combine(shape.fillColor)
+                hasher.combine(shape.strokeColor)
+                hasher.combine(shape.lineWidth)
+            }
+            let childSX = sx * node.xScale, childSY = sy * node.yScale
+            for child in node.children { visit(child, x: x, y: y, sx: childSX, sy: childSY) }
+        }
+        visit(scene, x: 0, y: 0, sx: 1, sy: 1)
+        return hasher.finalize()
+    }
+
+    // MARK: Art-pixel snapping (opt-in)
+
+    private func snapPositions() {
+        savedPositions.removeAll(keepingCapacity: true)
+        func visit(_ node: SKNode) {
+            for child in node.children {
+                let p = child.position
+                let snapped = CGPoint(x: p.x.rounded(), y: p.y.rounded())
+                if snapped != p {
+                    savedPositions.append((child, p))
+                    child.position = snapped
+                }
+                visit(child)
+            }
+        }
+        visit(artRoot)
+    }
+
+    private func restorePositions() {
+        for (node, position) in savedPositions { node.position = position }
+        savedPositions.removeAll(keepingCapacity: true)
+    }
+}

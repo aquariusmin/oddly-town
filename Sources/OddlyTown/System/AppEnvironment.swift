@@ -9,7 +9,10 @@ import Foundation
 /// Performance checks (work in normal mode too):
 /// - `--measure [seconds]` times the app's own CPU and memory, then quits (`SelfMeasure`).
 /// - `ODDLY_AMBIENT_FPS=<0–60>` overrides Ambient Mode's frame rate; 0 keeps it paused.
-/// - `ODDLY_RENDER_STATS=1` shows SpriteKit's FPS, node, draw and quad counts on the Ambient town.
+/// - `ODDLY_RENDER_STATS=1` shows SpriteKit's FPS, node, draw and quad counts (SKView renderer only).
+/// - `ODDLY_AMBIENT_RENDERER=timer` draws Ambient with `AmbientRenderView` instead of SpriteKit's own
+///   loop (experimental until measured on a real Mac).
+/// - `ODDLY_AMBIENT_SNAP=1` rounds positions to whole art pixels when drawing (timer renderer only).
 struct AppEnvironment {
     let isDeveloper: Bool
     let timeScale: Double
@@ -19,6 +22,8 @@ struct AppEnvironment {
     /// Set by `--measure`.
     let measureSeconds: TimeInterval?
     let showsRenderStats: Bool
+    let ambientUsesSKView: Bool
+    let ambientSnapsToArtPixels: Bool
 
     static func current() -> AppEnvironment {
         let env = ProcessInfo.processInfo.environment
@@ -38,7 +43,9 @@ struct AppEnvironment {
             dataDirectory: base.appendingPathComponent(folder, isDirectory: true),
             ambientFramesPerSecond: fps,
             measureSeconds: parseMeasure(CommandLine.arguments),
-            showsRenderStats: env["ODDLY_RENDER_STATS"] == "1"
+            showsRenderStats: env["ODDLY_RENDER_STATS"] == "1",
+            ambientUsesSKView: env["ODDLY_AMBIENT_RENDERER"] != "timer",
+            ambientSnapsToArtPixels: env["ODDLY_AMBIENT_SNAP"] == "1"
         )
     }
 

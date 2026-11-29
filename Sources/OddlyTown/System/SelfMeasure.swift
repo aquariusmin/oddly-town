@@ -17,6 +17,9 @@ final class SelfMeasure: NSObject {
     private let label: String
     private let outputDirectory: URL
     private var timer: Timer?
+    /// Ambient ticks and frames drawn so far (timer renderer); reported as a difference.
+    var frameCounts: (() -> AmbientFrameCounts?)?
+    private var startFrames: AmbientFrameCounts?
 
     private var startCPU = 0.0, startWall = 0.0
     private var lastCPU = 0.0, lastWall = 0.0
@@ -41,6 +44,7 @@ final class SelfMeasure: NSObject {
         startCPU = Self.cpuSeconds(); startWall = Self.wallSeconds()
         lastCPU = startCPU; lastWall = startWall
         startFootprint = Self.footprintMB()
+        startFrames = frameCounts?()
         peakFootprint = startFootprint ?? 0
         let repeating = Timer(timeInterval: interval, target: self, selector: #selector(sample), userInfo: nil, repeats: true)
         RunLoop.main.add(repeating, forMode: .common)
@@ -63,7 +67,7 @@ final class SelfMeasure: NSObject {
         let elapsed = lastWall - startWall
         let average = elapsed > 0 ? (lastCPU - startCPU) / elapsed * 100 : 0
         func mb(_ value: Double?) -> String { value.map { String(format: "%.1f MB", $0) } ?? "n/a" }
-        let lines = [
+        var lines = [
             "Oddly Town self-measure · \(label)",
             String(format: "duration       %.0f s (after %.0f s warm-up)", elapsed, warmUp),
             String(format: "CPU            avg %.2f%%  peak %.2f%% (%.0f s windows)  cpu time %.2f s",
@@ -71,6 +75,17 @@ final class SelfMeasure: NSObject {
             "Footprint      start \(mb(startFootprint))  end \(mb(endFootprint))  peak \(mb(peakFootprint))",
             "Targets        CPU avg ≤ 1%: \(average <= 1 ? "OK" : "MISSED")  ·  footprint ≤ 150 MB: \(peakFootprint <= 150 ? "OK" : "MISSED")",
         ]
+        if let start = startFrames, let end = frameCounts?(), elapsed > 0 {
+            let ticks = end.ticks - start.ticks, draws = end.draws - start.draws
+            let skipped = ticks > 0 ? Double(ticks - draws) / Double(ticks) * 100 : 0
+            lines.insert(String(format: "Frames         %d ticks (%.1f/s)  %d drawn (%.1f/s)  %.0f%% skipped",
+                                ticks, Double(ticks) / elapsed, draws, Double(draws) / elapsed, skipped), at: 3)
+            func perCall(_ seconds: Double, _ count: Int) -> Double { count > 0 ? seconds / Double(count) * 1000 : 0 }
+            lines.insert(String(format: "Main thread    update %.2f ms/tick  signature %.2f ms/tick  draw %.2f ms/frame",
+                                perCall(end.updateSeconds - start.updateSeconds, ticks),
+                                perCall(end.signatureSeconds - start.signatureSeconds, ticks),
+                                perCall(end.drawSeconds - start.drawSeconds, draws)), at: 4)
+        }
         let report = lines.joined(separator: "\n") + "\n"
         print(report, terminator: "")
         let stamp = Int(Date().timeIntervalSince1970)

@@ -56,17 +56,24 @@ jobs:
       - name: Smoke run · developer mode (5 s ticks, 60× time)
         run: scripts/smoke-run.sh -d 60 -l dev -- --dev
 
-      # The app's own --measure (works where ps can't). Ambient at 12 fps, then paused
-      # (ODDLY_AMBIENT_FPS=0), to see how much of the CPU is rendering.
-      - name: Self-measure · Ambient 12 fps vs paused
+      # The app's own --measure (works where ps can't): SpriteKit's render loop, the timer
+      # renderer, the timer renderer with art-pixel snapping, and paused (no rendering).
+      - name: Self-measure · Ambient renderers vs paused
         run: |
           app="build/Oddly Town.app/Contents/MacOS/OddlyTown"
           mkdir -p build/smoke
-          for fps in 12 0; do
-            out="build/smoke/self-measure-fps$fps.txt"
-            ODDLY_AMBIENT_FPS=$fps perl -e 'alarm 120; exec @ARGV' "$app" --measure 30 | tee "$out"
+          run() {
+            local name=$1; shift
+            local out="build/smoke/self-measure-$name.txt"
+            env "$@" perl -e 'alarm 120; exec @ARGV' "$app" --measure 30 | tee "$out"
             grep -q '^CPU  *avg' "$out"
-          done
+            # The timer renderer must actually tick and draw.
+            case $name in timer*) grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out" ;; esac
+          }
+          run skview ODDLY_AMBIENT_RENDERER=skview
+          run timer ODDLY_AMBIENT_RENDERER=timer
+          run timer-snap ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1
+          run paused ODDLY_AMBIENT_FPS=0
 
       - name: Resource summary
         if: always()

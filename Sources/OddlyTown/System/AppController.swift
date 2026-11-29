@@ -81,7 +81,9 @@ final class AppController: NSObject {
 
         self.environment = environment
         overlay = OverlayWindowController(framesPerSecond: environment.ambientFramesPerSecond,
-                                          showsRenderStats: environment.showsRenderStats)
+                                          showsRenderStats: environment.showsRenderStats,
+                                          usesSKView: environment.ambientUsesSKView,
+                                          snapsToArtPixels: environment.ambientSnapsToArtPixels)
         self.engine = engine
         self.townStore = townStore
         self.settingsStore = settingsStore
@@ -147,6 +149,10 @@ final class AppController: NSObject {
 
         refresh()
     }
+
+    /// For `--measure`: which Ambient renderer runs, and its tick/frame counts (timer renderer only).
+    var ambientRendererName: String { overlay.rendererName }
+    var ambientFrameCounts: AmbientFrameCounts? { overlay.frameCounts }
 
     func shutdown() {
         tick()
