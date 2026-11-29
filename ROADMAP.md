@@ -24,8 +24,8 @@
 - [x] 텍스처 캐시, 스키마 v2 + v1 마이그레이션
 - [x] Demo Mode: Town Mode, 이벤트, 주민 행동 즉시 전환, DEMO/DEV 표시
 - [x] Core 테스트 70개 (Linux Docker 통과)
-- [ ] **Mac에서 v0.2 빌드 및 컴파일 오류 수정** ← 다음 작업
-- [ ] Mac에서 `swift test` 70개 통과 확인
+- [x] Mac에서 v0.2 빌드 (수정 없이 첫 빌드 성공, 경고 1건 수정)
+- [x] Mac에서 `swift test` 70개 통과 확인
 - [ ] 수동 시나리오 7개 확인 ([docs/TESTING.md](docs/TESTING.md))
 - [ ] CPU·메모리 측정 및 기록
 

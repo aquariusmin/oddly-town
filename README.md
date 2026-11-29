@@ -5,7 +5,7 @@
 > 컴퓨터를 쓰는 동안 화면 한쪽에서 작은 마을이 조용히 살아 움직이고, 시간과 사용 패턴에 따라 조금씩 자라는 macOS 메뉴 막대 앱.
 > **Less Distraction, More Life.**
 
-**버전:** 0.2.0-alpha · **플랫폼:** macOS 14+ (Apple Silicon 우선) · **상태:** 알파 — Apple Silicon Mac에서 v0.2 빌드·테스트(70개) 통과, 실행 화면은 확인 중 ([알려진 문제](#알려진-문제--미검증-사항))
+**버전:** 0.2.0-alpha · **플랫폼:** macOS 14+ (Apple Silicon 우선) · **상태:** 알파 — macOS CI에서 앱 빌드(경고 0)·테스트 113개·스모크 실행 통과, 실행 화면은 확인 중 ([알려진 문제](#알려진-문제--미검증-사항))
 
 ![에셋 프리뷰](docs/art-preview.png)
 
@@ -169,10 +169,11 @@ Linux에서 쓴 앱 코드가 Mac에서 컴파일되는지 바로 알 수 있습
 
 ## 개발 환경
 
-| 환경 | v0.1 | v0.2 |
-|---|---|---|
-| Apple Silicon Mac, Command Line Tools (macOS 27 SDK) | 빌드·실행 확인, `swift test` 36개 통과 | `swift build` 성공, `swift test` **70개 통과** (12개 스위트) |
-| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** |
+| 환경 | v0.1 | v0.2 | Unreleased |
+|---|---|---|---|
+| Apple Silicon Mac, Command Line Tools (macOS 27 SDK) | 빌드·실행 확인, `swift test` 36개 통과 | `swift build` 성공, `swift test` **70개 통과** (12개 스위트) | — |
+| GitHub macOS CI (Xcode 16.4, Swift 6.1) | — | — | 앱 빌드 경고 0, `swift test` **113개 통과**, 스모크 실행 통과 |
+| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** | 코어 테스트 **113개 통과** |
 
 v0.2 코드는 Linux에서 작성되었지만, Mac에서 수정 없이 첫 빌드에 성공했습니다. 당시 컴파일러 경고는 사용하지 않는 변수 1건(`TownScene.swift`의 `index`)뿐이었고, 지금은 고쳤습니다. 이후 경고는 CI가 PR에 표시합니다.
 
@@ -180,14 +181,14 @@ v0.2 코드는 Linux에서 작성되었지만, Mac에서 수정 없이 첫 빌�
 
 ## 알려진 문제 / 미검증 사항
 
-- v0.2는 빌드와 자동 테스트만 확인했습니다. **실행 화면(Town Mode, 주민 행동, 이벤트, 장식)은 아직 확인되지 않았습니다.**
+- v0.2와 Unreleased(Capture Studio, 계절, 날씨, 일지, 로그인 시 열기, 동작 줄이기)는 빌드·자동 테스트·스모크 실행만 확인했습니다. **실행 화면은 아직 확인되지 않았습니다.** 15분 확인 순서는 [docs/TESTING.md](docs/TESTING.md) 맨 위에 있습니다.
 - 성능 목표(메모리 150MB 이하, 평균 CPU 1% 이하)는 v0.1·v0.2 모두 **측정되지 않았습니다.**
 - [docs/TESTING.md](docs/TESTING.md)의 수동 시나리오 7개(장시간 방치, 앱 전환, 클릭 통과, Town Mode 편집, 재실행, 잠자기, 외장 모니터)는 확인되지 않았습니다.
 - 투명 영역만 클릭 통과하는 기능 없음 (위 "조작 방법" 참고).
 - 모드를 바꾸면 주민 위치가 이어지지 않습니다 (의도된 단순화).
 - 지형(잔디+흙) 높이는 v0.1과 같은 17px입니다. 280×120에서 34pt를 차지합니다. 줄이려면 모든 배치 좌표를 다시 잡아야 해서 v0.3으로 미뤘습니다.
 - 앱별 분류 수정 UI 없음 — `settings.json`의 `categoryOverrides`를 직접 수정해야 합니다.
-- 로그인 시 자동 실행 미구현. 번들 ID `com.oddlytown.OddlyTown`은 임시값입니다.
+- 로그인 시 열기는 구현했지만 실기기에서 확인하지 않았습니다. 번들 ID `com.oddlytown.OddlyTown`은 임시값입니다.
 
 ## 향후 계획
 

@@ -36,7 +36,8 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 |---|---|---|
 | v0.1.0 | 36개 통과 | 36개 통과 |
 | v0.2.0 | 70개 통과 | 70개 통과 |
-| Unreleased (Capture Studio) | **80개 통과** (CI, Xcode 16.4) | **80개 통과** |
+| Unreleased (Capture Studio) | 80개 통과 (CI, Xcode 16.4) | 80개 통과 |
+| Unreleased (계절·날씨·일지) | **113개 통과** (CI, Xcode 16.4) | **113개 통과** |
 
 ### 검증 항목
 
