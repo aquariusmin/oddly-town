@@ -32,8 +32,8 @@ final class OverlayPanel: NSPanel {
 }
 
 /// Owns the Ambient Mode panel and decides when SpriteKit should render at all.
-/// The town is drawn by `AmbientRenderView` (own timer, skips unchanged frames), or by
-/// SpriteKit's `TownView` with `ODDLY_AMBIENT_RENDERER=skview` or when Metal is missing.
+/// The town is drawn by SpriteKit's `TownView`, or with `ODDLY_AMBIENT_RENDERER=timer` by
+/// `AmbientRenderView` (own timer, skips unchanged frames; falls back to `TownView` without Metal).
 /// Rendering stops when the town is hidden, paused, occluded, the displays sleep,
 /// or Town Mode is open (the overlay steps aside while the big window shows the town).
 @MainActor
@@ -60,7 +60,7 @@ final class OverlayWindowController: NSObject {
     private var redrawTimer: Timer?
 
     init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond, showsRenderStats: Bool = false,
-         usesSKView: Bool = false, snapsToArtPixels: Bool = false) {
+         usesSKView: Bool = true, snapsToArtPixels: Bool = false) {
         self.framesPerSecond = framesPerSecond
         let defaults = AppSettings()
         let size = CGSize(width: defaults.windowWidth, height: defaults.windowHeight)

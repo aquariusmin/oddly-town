@@ -181,15 +181,15 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 
 측정 중에는 마을이 화면에 보이게 두세요. 다른 창이나 전체 화면 앱에 완전히 가려지면 렌더링이 멈춰서 수치가 낮게 나옵니다.
 
-**렌더러 비교:** Ambient는 기본으로 자체 타이머 렌더러(`SKRenderer`)를 씁니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. `--measure` 요약에 `Frames` 줄(틱 수, 실제로 그린 프레임 수, 건너뛴 비율)이 추가됩니다.
+**렌더러 비교 (실험):** `ODDLY_AMBIENT_RENDERER=timer`는 SpriteKit 자체 루프 대신 자체 타이머로 `SKRenderer`를 돌립니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. 실기기에서 더 싸다고 확인될 때까지 기본값은 예전 방식(SKView)입니다. 타이머 렌더러로 `--measure`하면 `Frames` 줄(틱 수, 그린 프레임 수, 건너뛴 비율)과 `Main thread` 줄(단계별 시간)이 추가됩니다.
 
 ```bash
-ODDLY_AMBIENT_RENDERER=skview "$APP" --measure 180   # 예전 방식 (SpriteKit 자체 루프)
-"$APP" --measure 180                                 # 기본: 타이머 렌더러
-ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180            # 타이머 렌더러 + 아트픽셀 맞춤 (실험, 기본 꺼짐)
+"$APP" --measure 180                                                    # 기본: SpriteKit 자체 루프
+ODDLY_AMBIENT_RENDERER=timer "$APP" --measure 180                       # 타이머 렌더러
+ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180  # 타이머 렌더러 + 아트픽셀 맞춤
 ```
 
-**렌더 통계:** `ODDLY_AMBIENT_RENDERER=skview ODDLY_RENDER_STATS=1 "$APP"`으로 실행하면 Ambient 마을 오른쪽 아래에 SpriteKit의 FPS, 노드 수, draw call 수, quad 수가 표시됩니다(SKView 렌더러에서만).
+**렌더 통계:** `ODDLY_RENDER_STATS=1 "$APP"`으로 실행하면 Ambient 마을 오른쪽 아래에 SpriteKit의 FPS, 노드 수, draw call 수, quad 수가 표시됩니다(SKView 렌더러에서만).
 
 **CPU 샘플:** 활성 상태 보기 → OddlyTown 선택 → 상단 ⋯ 메뉴 → "프로세스 샘플링"을 누르면 10초 동안의 호출 트리가 텍스트로 나옵니다. "다른 이름으로 저장"한 파일을 그대로 첨부하면 됩니다.
 

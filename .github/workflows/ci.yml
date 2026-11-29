@@ -72,7 +72,7 @@ jobs:
           }
           run skview ODDLY_AMBIENT_RENDERER=skview
           run timer ODDLY_AMBIENT_RENDERER=timer
-          run timer-snap ODDLY_AMBIENT_SNAP=1
+          run timer-snap ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1
           run paused ODDLY_AMBIENT_FPS=0
 
       - name: Resource summary

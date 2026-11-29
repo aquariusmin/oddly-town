@@ -58,7 +58,7 @@ protocol AmbientTownView: NSView {
     var isPaused: Bool { get set }
 }
 
-/// The original Ambient view: SpriteKit's own render loop (`ODDLY_AMBIENT_RENDERER=skview`).
+/// The default Ambient view: SpriteKit's own render loop.
 /// Its display link wakes on every screen refresh even at a low frame rate.
 final class TownView: SKView, AmbientTownView {
     let tracker = ClickDragTracker()
