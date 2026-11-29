@@ -15,11 +15,11 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 | 2 | 계절 4종 | Developer → Demo Mode → Season: … | 즉시 바뀜, 겨울 지붕 눈이 보임, 나무 흔들림 유지 |
 | 3 | 비·눈 | Demo → Weather: Rain / Snow | 빗줄기·눈송이, 흐린 색조, 노란 우산 |
 | 4 | Town Mode | 마을 더블클릭 | 계절·날씨 동일, 패널 문구가 잘리지 않음 |
-| 5 | 일지 | Demo 끄기 → Developer → Grow +1 hour ×2 → Town Mode | "Today in town"에 레벨업·새 건물 줄이 굵게, 196pt 안에 들어감 |
+| 5 | 일지 | Demo 끄기 → Developer → Grow +1 hour ×2 → Town Mode | "Today in town" 첫 줄이 "The town grew to Level 2.", 이어서 새 건물 2줄. 모두 굵게, 196pt 안에 들어감 |
 | 6 | 말풍선 | Ambient 마을 클릭 → 4초 안에 다시 클릭 | "Today: …"가 280pt 창 안에 들어감 |
-| 7 | 동작 줄이기 | 시스템 설정 → 손쉬운 사용 → 디스플레이 → 동작 줄이기 | 구름·나무·연기·빗줄기 멈춤/숨김, 주민은 걸음 |
+| 7 | 동작 줄이기 | 시스템 설정 → 손쉬운 사용 → 디스플레이 → 동작 줄이기 (macOS 27: 손쉬운 사용 → 동작) | 구름·나무·연기·빗줄기 멈춤/숨김, 주민은 걸음 |
 | 8 | 로그인 시 열기 | Settings → Startup (개발자 모드가 아닌 `/Applications` 앱) | 로그인 항목에 등장, 로그아웃→로그인 후 자동 실행 |
-| 9 | 성능 | 일반 실행 후 `scripts/measure-resources.sh -d 300 --max-cpu 1 --max-mem 150` | 평균 CPU 1% 이하, 메모리 150MB 이하 (결과 붙여넣기) |
+| 9 | 성능 | 일반 실행 후 **Terminal.app에서** `scripts/measure-resources.sh -d 300 --max-cpu 1 --max-mem 150` (샌드박스 셸에서는 프로세스 목록을 못 읽음) | 평균 CPU 1% 이하, 메모리 150MB 이하 (결과 붙여넣기) |
 
 문제가 있으면 번호와 함께 스크린샷이나 한 줄 설명을 남겨 주세요. 9번 출력은 그대로 붙여 주시면 됩니다.
 
@@ -37,7 +37,7 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 | v0.1.0 | 36개 통과 | 36개 통과 |
 | v0.2.0 | 70개 통과 | 70개 통과 |
 | Unreleased (Capture Studio) | 80개 통과 (CI, Xcode 16.4) | 80개 통과 |
-| Unreleased (계절·날씨·일지) | **113개 통과** (CI, Xcode 16.4) | **113개 통과** |
+| Unreleased (계절·날씨·일지) | **114개 통과** (CI, Xcode 16.4) | **114개 통과** |
 
 ### 검증 항목
 
@@ -102,7 +102,7 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 - [ ] 로그아웃 → 로그인 후 마을이 자동으로 뜸
 - [ ] 시스템 설정에서 항목을 끄고 앱으로 돌아옴 → Settings 토글과 메뉴 체크가 꺼짐으로 바뀜
 - [ ] 끄기 → 로그인 항목에서 사라짐
-- [ ] 손쉬운 사용 → 디스플레이 → 동작 줄이기 켬(앱 실행 중) → 구름·나무·연기·깃발·별·반딧불이가 멈추고 주민은 계속 걸음, Settings에 안내 문구
+- [ ] 손쉬운 사용 → 디스플레이 → 동작 줄이기(macOS 27: 손쉬운 사용 → 동작) 켬(앱 실행 중) → 구름·나무·연기·깃발·별·반딧불이가 멈추고 주민은 계속 걸음, Settings에 안내 문구
 - [ ] 동작 줄이기 켠 상태로 Town Mode 열기 → 같은 상태. 시설 등장은 제자리 페이드
 - [ ] 동작 줄이기 끔 → 장식 움직임이 다시 시작됨
 - [ ] Capture Studio는 동작 줄이기와 관계없이 모든 움직임 유지

@@ -101,6 +101,36 @@ import Testing
         #expect(journal.snowedThisSeason == false)
     }
 
+    /// Issue #14 (5): Level 2 brings three arrivals in the same tick; Town Mode shows
+    /// three lines and used to show only the arrivals.
+    @Test func shortListsKeepTheLevelUp() throws {
+        var journal = Journal()
+        var watcher = JournalWatcher()
+        _ = watcher.changes(level: 1, unlocked: [.youngTree, .picketFence], weather: .clear, snowedThisSeason: false)
+        journal.record(.chat(0, 1), at: at(day: 4, hour: 9), names: names, calendar: calendar)
+        let grown = watcher.changes(level: 2, unlocked: [.youngTree, .picketFence, .wildflowers, .lamppost, .secondResident],
+                                    weather: .clear, snowedThisSeason: false)
+        for moment in grown { journal.record(moment, at: at(day: 4, hour: 11), names: names, calendar: calendar) }
+        let day = try #require(journal.recent(1).first)
+        #expect(day.entries.count == 5)
+
+        let three = day.highlights(3).map(\.text)
+        #expect(three == ["The town grew to Level 2.", "A lamppost now lights the path.", "Pip moved in."])
+        // Milestones before everyday lines; everything when it fits; nothing for 0.
+        #expect(!day.highlights(4).contains { !$0.isMilestone })
+        #expect(day.highlights(5) == day.entries)
+        #expect(day.highlights(9) == day.entries)
+        #expect(day.highlights(0).isEmpty)
+
+        // Two level-ups in one day both stay, in the order they happened.
+        journal.record(.levelUp(3), at: at(day: 4, hour: 15), names: names, calendar: calendar)
+        journal.record(.arrived(.secondHouse), at: at(day: 4, hour: 15), names: names, calendar: calendar)
+        journal.record(.arrived(.well), at: at(day: 4, hour: 15), names: names, calendar: calendar)
+        let busy = try #require(journal.recent(1).first)
+        #expect(busy.highlights(3).map(\.text) == ["The town grew to Level 2.", "The town grew to Level 3.",
+                                                   "A well was dug in the middle of town."])
+    }
+
     @Test func watcherReportsGrowthButNothingOnTheFirstLook() {
         var watcher = JournalWatcher()
         #expect(watcher.changes(level: 3, unlocked: [.well, .workshop], weather: .rain, snowedThisSeason: false).isEmpty)

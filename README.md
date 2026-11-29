@@ -5,7 +5,7 @@
 > 컴퓨터를 쓰는 동안 화면 한쪽에서 작은 마을이 조용히 살아 움직이고, 시간과 사용 패턴에 따라 조금씩 자라는 macOS 메뉴 막대 앱.
 > **Less Distraction, More Life.**
 
-**버전:** 0.2.0-alpha · **플랫폼:** macOS 14+ (Apple Silicon 우선) · **상태:** 알파 — macOS CI에서 앱 빌드(경고 0)·테스트 113개·스모크 실행 통과, 실행 화면은 확인 중 ([알려진 문제](#알려진-문제--미검증-사항))
+**버전:** 0.2.0-alpha · **플랫폼:** macOS 14+ (Apple Silicon 우선) · **상태:** 알파 — macOS CI에서 앱 빌드(경고 0)·테스트 114개·스모크 실행 통과, 실행 화면은 확인 중 ([알려진 문제](#알려진-문제--미검증-사항))
 
 ![에셋 프리뷰](docs/art-preview.png)
 
@@ -172,8 +172,8 @@ Linux에서 쓴 앱 코드가 Mac에서 컴파일되는지 바로 알 수 있습
 | 환경 | v0.1 | v0.2 | Unreleased |
 |---|---|---|---|
 | Apple Silicon Mac, Command Line Tools (macOS 27 SDK) | 빌드·실행 확인, `swift test` 36개 통과 | `swift build` 성공, `swift test` **70개 통과** (12개 스위트) | — |
-| GitHub macOS CI (Xcode 16.4, Swift 6.1) | — | — | 앱 빌드 경고 0, `swift test` **113개 통과**, 스모크 실행 통과 |
-| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** | 코어 테스트 **113개 통과** |
+| GitHub macOS CI (Xcode 16.4, Swift 6.1) | — | — | 앱 빌드 경고 0, `swift test` **114개 통과**, 스모크 실행 통과 |
+| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** | 코어 테스트 **114개 통과** |
 
 v0.2 코드는 Linux에서 작성되었지만, Mac에서 수정 없이 첫 빌드에 성공했습니다. 당시 컴파일러 경고는 사용하지 않는 변수 1건(`TownScene.swift`의 `index`)뿐이었고, 지금은 고쳤습니다. 이후 경고는 CI가 PR에 표시합니다.
 

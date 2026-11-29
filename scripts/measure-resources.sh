@@ -43,6 +43,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Sandboxed shells (some agent or app-embedded terminals) can't read other processes:
+# ps prints "sysmond service not found" and pgrep "Cannot get process list". Say so
+# instead of reporting the app as not running.
+if [[ -z "$(ps -o pid= -p $$ 2>/dev/null)" ]]; then
+  echo "This shell can't read the process list (ps/pgrep are blocked, usually by a sandbox)." >&2
+  echo "Run the script from Terminal.app, or from a session with its sandbox turned off." >&2
+  exit 1
+fi
+
 if [[ -z "$PID" ]]; then
   PID="$(pgrep -x "$NAME" | head -n 1 || true)"
   if [[ -z "$PID" ]]; then
