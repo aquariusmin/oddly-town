@@ -33,7 +33,7 @@ final class AppController: NSObject {
     private var classifier: ActivityClassifier
     private var accumulator = ActivityAccumulator()
     private let monitor = FrontmostAppMonitor()
-    private let overlay = OverlayWindowController()
+    private let overlay: OverlayWindowController
     private let windows = WindowPresenter()
     private var menuBar: MenuBarController?
     private var townMode: TownModeWindowController?
@@ -80,6 +80,7 @@ final class AppController: NSObject {
         let journal = journalLoad.value ?? Journal()
 
         self.environment = environment
+        overlay = OverlayWindowController(framesPerSecond: environment.ambientFramesPerSecond)
         self.engine = engine
         self.townStore = townStore
         self.settingsStore = settingsStore
