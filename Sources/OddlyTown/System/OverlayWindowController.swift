@@ -32,7 +32,7 @@ final class OverlayPanel: NSPanel {
 }
 
 /// Owns the Ambient Mode panel and decides when SpriteKit should render at all.
-/// The town is drawn by SpriteKit's `TownView`, or with `ODDLY_AMBIENT_RENDERER=timer` by
+/// The town is drawn by SpriteKit's `TownView`, or with `ODDLY_AMBIENT_RENDERER=timer|bitmap` by
 /// `AmbientRenderView` (own timer, skips unchanged frames; falls back to `TownView` without Metal).
 /// Rendering stops when the town is hidden, paused, occluded, the displays sleep,
 /// or Town Mode is open (the overlay steps aside while the big window shows the town).
@@ -44,7 +44,7 @@ final class OverlayWindowController: NSObject {
 
     let panel: OverlayPanel
     let townView: any AmbientTownView
-    /// "timer" or "skview", for `--measure` labels.
+    /// "skview", "timer" or "bitmap", for `--measure` labels.
     let rendererName: String
     let scene: TownScene
 
@@ -60,7 +60,7 @@ final class OverlayWindowController: NSObject {
     private var redrawTimer: Timer?
 
     init(framesPerSecond: Int = OverlayWindowController.defaultFramesPerSecond, showsRenderStats: Bool = false,
-         usesSKView: Bool = true, snapsToArtPixels: Bool = false) {
+         renderer: AmbientRenderer = .skview, snapsToArtPixels: Bool = false) {
         self.framesPerSecond = framesPerSecond
         let defaults = AppSettings()
         let size = CGSize(width: defaults.windowWidth, height: defaults.windowHeight)
@@ -68,10 +68,18 @@ final class OverlayWindowController: NSObject {
         let scene = TownScene(pixelScale: defaults.pixelScale, interactive: false)
         self.scene = scene
         let frame = NSRect(origin: .zero, size: size)
-        if !usesSKView, let view = AmbientRenderView(frame: frame, scene: scene, artRoot: scene.world,
-                                                     framesPerSecond: framesPerSecond, snapsToArtPixels: snapsToArtPixels) {
+        let output: AmbientRenderView.Output? = switch renderer {
+        case .skview: nil
+        case .timer: .metal(snapsToArtPixels: snapsToArtPixels)
+        case .bitmap: .bitmap
+        }
+        if let output, let view = AmbientRenderView(frame: frame, scene: scene, artRoot: scene.world, artSize: TownScene.artSize,
+                                                    framesPerSecond: framesPerSecond, output: output) {
             townView = view
-            rendererName = snapsToArtPixels ? "timer, art-pixel snap" : "timer"
+            switch output {
+            case .metal(let snaps): rendererName = snaps ? "timer, art-pixel snap" : "timer"
+            case .bitmap: rendererName = "bitmap"
+            }
         } else {
             let view = TownView(frame: frame)
             view.allowsTransparency = true
@@ -149,7 +157,7 @@ final class OverlayWindowController: NSObject {
         }
     }
 
-    /// Timer renderer only: counts and main-thread seconds per step since launch.
+    /// Timer and bitmap renderers only: counts and main-thread seconds per step since launch.
     var frameCounts: AmbientFrameCounts? {
         (townView as? AmbientRenderView).map {
             AmbientFrameCounts(ticks: $0.ticks, draws: $0.draws, updateSeconds: $0.updateSeconds,

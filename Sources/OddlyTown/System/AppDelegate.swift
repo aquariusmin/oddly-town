@@ -17,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let folder = AppEnvironment.renderCheckDirectory(CommandLine.arguments) {
+            exit(RenderCheck.run(into: folder))
+        }
         let environment = AppEnvironment.current()
         let controller = AppController(environment: environment)
         controller.start()

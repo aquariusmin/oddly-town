@@ -10,9 +10,21 @@ import Foundation
 /// - `--measure [seconds]` times the app's own CPU and memory, then quits (`SelfMeasure`).
 /// - `ODDLY_AMBIENT_FPS=<0–60>` overrides Ambient Mode's frame rate; 0 keeps it paused.
 /// - `ODDLY_RENDER_STATS=1` shows SpriteKit's FPS, node, draw and quad counts (SKView renderer only).
-/// - `ODDLY_AMBIENT_RENDERER=timer` draws Ambient with `AmbientRenderView` instead of SpriteKit's own
-///   loop (experimental until measured on a real Mac).
+/// - `ODDLY_AMBIENT_RENDERER=timer|bitmap` draws Ambient with `AmbientRenderView` instead of
+///   SpriteKit's own loop (`AmbientRenderer`; experimental until measured on a real Mac).
 /// - `ODDLY_AMBIENT_SNAP=1` rounds positions to whole art pixels when drawing (timer renderer only).
+/// - `--render-check <folder>` draws test scenes with SpriteKit and with the bitmap renderer's
+///   compositor, writes both and their difference as PNGs, prints a summary, and quits (`RenderCheck`).
+/// How Ambient Mode draws the town.
+enum AmbientRenderer: String {
+    /// SpriteKit's own render loop (`TownView`). The default.
+    case skview
+    /// `AmbientRenderView` + `MetalFrameOutput`: SpriteKit draws with Metal from a timer.
+    case timer
+    /// `AmbientRenderView` + `BitmapFrameOutput`: art composited on the CPU, no Metal drawing.
+    case bitmap
+}
+
 struct AppEnvironment {
     let isDeveloper: Bool
     let timeScale: Double
@@ -22,7 +34,7 @@ struct AppEnvironment {
     /// Set by `--measure`.
     let measureSeconds: TimeInterval?
     let showsRenderStats: Bool
-    let ambientUsesSKView: Bool
+    let ambientRenderer: AmbientRenderer
     let ambientSnapsToArtPixels: Bool
 
     static func current() -> AppEnvironment {
@@ -44,9 +56,17 @@ struct AppEnvironment {
             ambientFramesPerSecond: fps,
             measureSeconds: parseMeasure(CommandLine.arguments),
             showsRenderStats: env["ODDLY_RENDER_STATS"] == "1",
-            ambientUsesSKView: env["ODDLY_AMBIENT_RENDERER"] != "timer",
+            ambientRenderer: AmbientRenderer(rawValue: env["ODDLY_AMBIENT_RENDERER"] ?? "") ?? .skview,
             ambientSnapsToArtPixels: env["ODDLY_AMBIENT_SNAP"] == "1"
         )
+    }
+
+    /// `--render-check <folder>`, or nil.
+    static func renderCheckDirectory(_ arguments: [String]) -> URL? {
+        guard let index = arguments.firstIndex(of: "--render-check") else { return nil }
+        let next = arguments.index(after: index)
+        let path = next < arguments.endIndex ? arguments[next] : "render-check"
+        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// `--measure` alone → the default; `--measure 120` → 120 s.

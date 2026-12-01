@@ -81,6 +81,8 @@
 - `TownScene.buildDecorSlots`의 사용하지 않는 변수 경고.
 
 ### Changed
+- **Ambient 비트맵 렌더러 (실험, `ODDLY_AMBIENT_RENDERER=bitmap`):** 타이머 렌더러와 같은 12Hz 타이머에서 SpriteKit은 애니메이션(액션)만 진행하고, 그림은 Metal 대신 CPU가 140 × 60 아트 해상도로 합성해 `CALayer`에 nearest로 확대해 붙입니다(`ArtCompositor`). 말풍선과 태그 글자는 바뀔 때만 기기 해상도로 따로 그립니다. 실기기 비교(#14, 12-01)에서 Metal 프레임 하나당 메인 스레드 밖 비용이 약 1.1ms로 일정해서, 그 경로를 아예 빼 보는 시도입니다. 아트픽셀 단위로 그리므로 움직임은 Snap처럼 보입니다. 실기기 측정 전까지 기본값은 SKView입니다. 타이머 렌더러 코드는 시간 루프(`AmbientRenderView`)와 출력(`MetalFrameOutput`, `BitmapFrameOutput`)으로 나눴습니다.
+- **`--render-check <폴더>`:** 정해진 마을 6개를 SpriteKit과 비트맵 합성기로 그려 픽셀 단위로 비교하고, 비교 PNG와 요약, 합성기 프레임당 시간을 남깁니다. CI가 매번 실행합니다.
 - **Ambient 타이머 렌더러 (실험, `ODDLY_AMBIENT_RENDERER=timer`):** SpriteKit 자체 루프(`SKView`) 대신 자체 12Hz 타이머로 `SKRenderer`를 돌리고, 보이는 상태(노드 위치·텍스처·색·투명도·글자)가 직전 프레임과 같으면 그리지 않습니다. 실기기 진단(#14)에서 SKView의 디스플레이 링크가 FPS와 관계없이 화면 주사율(60Hz)마다 깨어나 약 0.8% CPU를 쓰는 것을 확인해서 만들었습니다. CI 가상 머신에서는 SKView보다 싸지 않아서, 실기기 측정 전까지 기본값은 SKView입니다. 장면·주민 행동·애니메이션 코드는 그대로입니다. `ODDLY_AMBIENT_SNAP=1`로 아트픽셀 맞춤도 시험할 수 있고, `--measure` 요약에 그린 프레임 수, 건너뛴 비율, 단계별 메인 스레드 시간이 나옵니다.
 - 주민에게 1px 외곽선과 눈을 추가했습니다. Pip 셔츠는 세이지 → 청록, Juno 셔츠는 모래 → 자두색으로 바꿨습니다(잔디·길과 구분되지 않던 문제).
 - 땅: 길 가장자리 자국과 잔디 하이라이트.

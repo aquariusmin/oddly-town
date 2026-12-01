@@ -82,7 +82,7 @@ final class AppController: NSObject {
         self.environment = environment
         overlay = OverlayWindowController(framesPerSecond: environment.ambientFramesPerSecond,
                                           showsRenderStats: environment.showsRenderStats,
-                                          usesSKView: environment.ambientUsesSKView,
+                                          renderer: environment.ambientRenderer,
                                           snapsToArtPixels: environment.ambientSnapsToArtPixels)
         self.engine = engine
         self.townStore = townStore

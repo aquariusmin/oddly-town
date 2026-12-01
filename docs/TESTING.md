@@ -181,13 +181,16 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 
 측정 중에는 마을이 화면에 보이게 두세요. 다른 창이나 전체 화면 앱에 완전히 가려지면 렌더링이 멈춰서 수치가 낮게 나옵니다.
 
-**렌더러 비교 (실험):** `ODDLY_AMBIENT_RENDERER=timer`는 SpriteKit 자체 루프 대신 자체 타이머로 `SKRenderer`를 돌립니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. 실기기에서 더 싸다고 확인될 때까지 기본값은 예전 방식(SKView)입니다. 타이머 렌더러로 `--measure`하면 `Frames` 줄(틱 수, 그린 프레임 수, 건너뛴 비율)과 `Main thread` 줄(단계별 시간)이 추가됩니다.
+**렌더러 비교 (실험):** `ODDLY_AMBIENT_RENDERER=timer`는 SpriteKit 자체 루프 대신 자체 타이머로 `SKRenderer`를 돌립니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. `ODDLY_AMBIENT_RENDERER=bitmap`은 같은 타이머에서 SpriteKit으로 애니메이션만 진행하고, 그림은 Metal 없이 CPU가 140 × 60 아트 해상도로 합성해 레이어에 nearest로 확대해 붙입니다. 말풍선 글자만 기기 해상도로 따로 그립니다. 아트픽셀 단위로 그리므로 움직임은 Snap처럼 한 아트픽셀씩 바뀝니다. 실기기에서 더 싸다고 확인될 때까지 기본값은 예전 방식(SKView)입니다. 타이머·비트맵 렌더러로 `--measure`하면 `Frames` 줄(틱 수, 그린 프레임 수, 건너뛴 비율)과 `Main thread` 줄(단계별 시간)이 추가됩니다.
 
 ```bash
 "$APP" --measure 180                                                    # 기본: SpriteKit 자체 루프
 ODDLY_AMBIENT_RENDERER=timer "$APP" --measure 180                       # 타이머 렌더러
 ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180  # 타이머 렌더러 + 아트픽셀 맞춤
+ODDLY_AMBIENT_RENDERER=bitmap "$APP" --measure 180                      # 비트맵 렌더러
 ```
+
+**비트맵 렌더러 그림 확인:** `"$APP" --render-check ~/Desktop/render-check`는 정해진 마을 6개(시간대·계절·날씨·레벨)를 SpriteKit과 비트맵 합성기로 각각 그려 픽셀 단위로 비교하고 종료합니다. 마을마다 PNG 한 장(위: SpriteKit, 가운데: 비트맵, 아래: 차이. 자홍 = 32 넘게 다름, 노랑 = 3–32)과 `summary.txt`를 씁니다. CI도 매번 실행해서 아티팩트의 `smoke/render-check/`에 남깁니다. 실제 화면에서는 투명 배경 위 합성, 색감, 말풍선 글자 위치를 SKView와 나란히 봐 주세요.
 
 **렌더 통계:** `ODDLY_RENDER_STATS=1 "$APP"`으로 실행하면 Ambient 마을 오른쪽 아래에 SpriteKit의 FPS, 노드 수, draw call 수, quad 수가 표시됩니다(SKView 렌더러에서만).
 
@@ -205,6 +208,16 @@ ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180  # 타이
 CPU ≈ 0.78% + 0.21% × FPS. FPS와 상관없는 고정 비용(약 0.8%)과 프레임당 약 1.7ms가 있어서, FPS를 낮추는 것만으로는 1% 목표에 닿지 않습니다(1 FPS여도 약 1%).
 
 같은 날 렌더 진단(`c7c7111`, `ODDLY_RENDER_STATS=1`): nodes 100, draws 15, quads 33, 실제 15 FPS(설정 12, 60Hz ÷ 4). 프로세스 샘플에서 `CVDisplayLink` 스레드가 매 vsync 깨어나 메인 스레드로 넘기는 것이 보여서, 고정 비용은 SpriteKit 디스플레이 링크로 판단했습니다. draw call은 이미 적어서 텍스처 아틀라스는 효과가 작다고 봤습니다.
+
+#### 기록 · 2026-12-01, macOS 27.2.1, M2, Retina 2×, `64e6ab2` (#14)
+
+| 렌더러 (12 FPS) | CPU 평균 | 그린 프레임 | 메인 스레드 (update · signature · draw) |
+|---|---:|---:|---|
+| SKView (기본) | 2.92% | — | — |
+| Timer | 2.17% | 11.3/s (6% 건너뜀) | 0.11 · 0.11 ms/틱 · 0.58 ms/프레임 |
+| Timer + Snap | 1.75% | 7.3/s (39% 건너뜀) | 0.12 · 0.29 ms/틱 · 0.59 ms/프레임 |
+
+메인 스레드에서 잰 시간은 두 경우 모두 초당 약 9ms(0.9%)입니다. 나머지(Timer 약 12.5ms/s, Snap 약 8.3ms/s)를 그린 프레임 수로 나누면 프레임당 약 1.1ms로 같습니다. 그래서 Metal로 한 프레임을 내보낼 때마다 메인 스레드 밖(Metal·Core Animation)에서 약 1.1ms, 인코딩까지 합쳐 약 1.7ms가 든다고 봤습니다. FPS 스윕의 프레임당 1.7ms와 맞습니다. 이 비용을 없애려고 비트맵 렌더러를 만들었습니다.
 
 ### 터미널 샘플링 (기록용)
 `scripts/measure-resources.sh`를 씁니다.
