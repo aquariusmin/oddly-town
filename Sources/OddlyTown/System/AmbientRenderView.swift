@@ -69,21 +69,38 @@ final class TownView: SKView, AmbientTownView {
     override func mouseUp(with event: NSEvent) { tracker.mouseUp(event) }
 }
 
-/// Ambient view that draws the scene with `SKRenderer` from a plain timer, so nothing wakes
-/// between frames (no display link), and that skips drawing when a frame would look the
-/// same as the last one.
+/// What `AmbientRenderView` draws a frame with.
+@MainActor
+protocol AmbientFrameOutput: AnyObject {
+    /// The view's backing layer.
+    var layer: CALayer { get }
+    /// The view's size in points or its backing scale changed.
+    func resize(to size: CGSize, scale: CGFloat)
+    /// Called once per tick after the scene's actions ran: a hash of what a frame would show.
+    func signature() -> Int
+    /// Draws what the last `signature()` saw. False if it couldn't (try again next tick).
+    func draw() -> Bool
+    /// Called at the end of every tick, drawn or not.
+    func endTick()
+}
+
+/// Ambient view that runs the scene from a plain timer, so nothing wakes between frames
+/// (no display link), and that skips drawing when a frame would look the same as the last one.
 ///
-/// Each tick runs the scene's actions (`update(atTime:)`, cheap), then hashes what's visible:
-/// every shown node's on-screen position in device pixels, texture, colour, alpha, scale and
-/// text. Only when that changes does it encode and present a frame (the expensive part).
-///
-/// `snapsToArtPixels` (`ODDLY_AMBIENT_SNAP=1`, off by default) rounds every position inside
-/// `artRoot` to whole art pixels for the frame, then puts the real positions back so actions
-/// carry on unchanged. Slow movement then only redraws when it crosses a pixel.
+/// Each tick runs the scene's actions with `SKRenderer.update(atTime:)` (cheap), asks the
+/// output for a hash of what's visible, and only when that changes draws a frame (the
+/// expensive part). Outputs:
+/// - `MetalFrameOutput` (`ODDLY_AMBIENT_RENDERER=timer`): SpriteKit draws with Metal.
+/// - `BitmapFrameOutput` (`ODDLY_AMBIENT_RENDERER=bitmap`): the art is composited on the CPU
+///   at art resolution and shown as a layer's contents; Metal never draws.
 final class AmbientRenderView: NSView, AmbientTownView {
+    enum Output {
+        case metal(snapsToArtPixels: Bool)
+        case bitmap
+    }
+
     let tracker = ClickDragTracker()
     let framesPerSecond: Int
-    let snapsToArtPixels: Bool
 
     /// Ticks and frames actually drawn since launch (for `--measure`).
     private(set) var ticks = 0
@@ -100,37 +117,31 @@ final class AmbientRenderView: NSView, AmbientTownView {
         }
     }
 
-    private let scene: SKScene
-    private let artRoot: SKNode
-    private let metalLayer = CAMetalLayer()
-    private let commandQueue: MTLCommandQueue
     private let renderer: SKRenderer
+    private let output: any AmbientFrameOutput
     private var timer: Timer?
     private var needsFrame = true
     private var lastSignature: Int?
-    private var savedPositions: [(SKNode, CGPoint)] = []
 
     /// nil when Metal isn't available; the caller falls back to `TownView`.
-    init?(frame: NSRect, scene: SKScene, artRoot: SKNode, framesPerSecond: Int, snapsToArtPixels: Bool) {
+    /// `artRoot` is the node that holds the art (the town's `world`).
+    init?(frame: NSRect, scene: SKScene, artRoot: SKNode, artSize: CGSize, framesPerSecond: Int, output: Output) {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
-        self.scene = scene
-        self.artRoot = artRoot
         self.framesPerSecond = max(1, framesPerSecond)
-        self.snapsToArtPixels = snapsToArtPixels
-        commandQueue = queue
         renderer = SKRenderer(device: device)
         renderer.scene = scene
         renderer.ignoresSiblingOrder = false
+        switch output {
+        case .metal(let snaps):
+            self.output = MetalFrameOutput(device: device, queue: queue, renderer: renderer, scene: scene,
+                                           artRoot: artRoot, snapsToArtPixels: snaps)
+        case .bitmap:
+            self.output = BitmapFrameOutput(scene: scene, artRoot: artRoot, artSize: artSize)
+        }
         super.init(frame: frame)
-
-        metalLayer.device = device
-        metalLayer.pixelFormat = .bgra8Unorm
-        metalLayer.framebufferOnly = true
-        metalLayer.isOpaque = false
-        metalLayer.backgroundColor = NSColor.clear.cgColor
-        layer = metalLayer // layer-hosting: set the layer before wantsLayer
+        layer = self.output.layer // layer-hosting: set the layer before wantsLayer
         wantsLayer = true
-        updateDrawableSize()
+        resizeOutput()
     }
 
     required init?(coder: NSCoder) {
@@ -148,25 +159,22 @@ final class AmbientRenderView: NSView, AmbientTownView {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        updateDrawableSize()
+        resizeOutput()
     }
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        updateDrawableSize()
+        resizeOutput()
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        updateDrawableSize()
+        resizeOutput()
     }
 
-    private var backingScale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
-
-    private func updateDrawableSize() {
-        let scale = backingScale
-        metalLayer.contentsScale = scale
-        metalLayer.drawableSize = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+    private func resizeOutput() {
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        output.resize(to: bounds.size, scale: scale)
         needsFrame = true
     }
 
@@ -193,23 +201,73 @@ final class AmbientRenderView: NSView, AmbientTownView {
         renderer.update(atTime: start)
         let updated = CACurrentMediaTime()
         updateSeconds += updated - start
-        if snapsToArtPixels { snapPositions() }
-        defer { if snapsToArtPixels { restorePositions() } }
+        defer { output.endTick() }
 
-        let signature = visibleSignature()
+        let signature = output.signature()
         let hashed = CACurrentMediaTime()
         signatureSeconds += hashed - updated
         guard needsFrame || signature != lastSignature else { return }
-        if draw() {
+        if output.draw() {
             lastSignature = signature
             needsFrame = false
             draws += 1
         }
         drawSeconds += CACurrentMediaTime() - hashed
     }
+}
+
+/// SpriteKit draws each frame with Metal into a `CAMetalLayer`.
+///
+/// The hash covers every shown node's on-screen position in device pixels, texture, colour,
+/// alpha, scale and text.
+///
+/// `snapsToArtPixels` (`ODDLY_AMBIENT_SNAP=1`, off by default) rounds every position inside
+/// `artRoot` to whole art pixels for the frame, then puts the real positions back so actions
+/// carry on unchanged. Slow movement then only redraws when it crosses a pixel.
+@MainActor
+final class MetalFrameOutput: AmbientFrameOutput {
+    let layer: CALayer
+    private let metalLayer = CAMetalLayer()
+    private let commandQueue: MTLCommandQueue
+    private let renderer: SKRenderer
+    private let scene: SKScene
+    private let artRoot: SKNode
+    private let snapsToArtPixels: Bool
+    private var backingScale: CGFloat = 2
+    private var savedPositions: [(SKNode, CGPoint)] = []
+
+    init(device: MTLDevice, queue: MTLCommandQueue, renderer: SKRenderer, scene: SKScene, artRoot: SKNode,
+         snapsToArtPixels: Bool) {
+        commandQueue = queue
+        self.renderer = renderer
+        self.scene = scene
+        self.artRoot = artRoot
+        self.snapsToArtPixels = snapsToArtPixels
+        metalLayer.device = device
+        metalLayer.pixelFormat = .bgra8Unorm
+        metalLayer.framebufferOnly = true
+        metalLayer.isOpaque = false
+        metalLayer.backgroundColor = NSColor.clear.cgColor
+        layer = metalLayer
+    }
+
+    func resize(to size: CGSize, scale: CGFloat) {
+        backingScale = scale
+        metalLayer.contentsScale = scale
+        metalLayer.drawableSize = CGSize(width: max(1, size.width * scale), height: max(1, size.height * scale))
+    }
+
+    func signature() -> Int {
+        if snapsToArtPixels { snapPositions() }
+        return visibleSignature()
+    }
+
+    func endTick() {
+        if snapsToArtPixels { restorePositions() }
+    }
 
     /// Encodes and presents one frame. False if no drawable was available.
-    private func draw() -> Bool {
+    func draw() -> Bool {
         guard let drawable = metalLayer.nextDrawable(), let buffer = commandQueue.makeCommandBuffer() else { return false }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture

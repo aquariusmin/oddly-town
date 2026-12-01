@@ -57,7 +57,7 @@ jobs:
         run: scripts/smoke-run.sh -d 60 -l dev -- --dev
 
       # The app's own --measure (works where ps can't): SpriteKit's render loop, the timer
-      # renderer, the timer renderer with art-pixel snapping, and paused (no rendering).
+      # renderer (with and without art-pixel snapping), the bitmap renderer, and paused.
       - name: Self-measure · Ambient renderers vs paused
         run: |
           app="build/Oddly Town.app/Contents/MacOS/OddlyTown"
@@ -67,13 +67,26 @@ jobs:
             local out="build/smoke/self-measure-$name.txt"
             env "$@" perl -e 'alarm 120; exec @ARGV' "$app" --measure 30 | tee "$out"
             grep -q '^CPU  *avg' "$out"
-            # The timer renderer must actually tick and draw.
-            case $name in timer*) grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out" ;; esac
+            # The timer and bitmap renderers must actually tick and draw.
+            case $name in timer*|bitmap) grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out" ;; esac
           }
           run skview ODDLY_AMBIENT_RENDERER=skview
           run timer ODDLY_AMBIENT_RENDERER=timer
           run timer-snap ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1
+          run bitmap ODDLY_AMBIENT_RENDERER=bitmap
           run paused ODDLY_AMBIENT_FPS=0
+
+      # Draws fixed towns with SpriteKit and with the bitmap renderer's CPU compositor and
+      # compares them; the PNGs (SpriteKit / compositor / differences) are in the artifact.
+      - name: Render check · bitmap compositor vs SpriteKit
+        run: |
+          app="build/Oddly Town.app/Contents/MacOS/OddlyTown"
+          perl -e 'alarm 120; exec @ARGV' "$app" --render-check build/smoke/render-check
+          grep -q '^worst town' build/smoke/render-check/summary.txt
+          {
+            echo "### Render check (bitmap compositor vs SpriteKit, 1 px per art pixel)"
+            echo '```'; cat build/smoke/render-check/summary.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resource summary
         if: always()
