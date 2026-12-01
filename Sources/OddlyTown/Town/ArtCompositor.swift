@@ -7,13 +7,13 @@ import SpriteKit
 /// It covers what the town's art uses: textured and plain-colour sprites, anchor points,
 /// scale (including flips), inherited alpha and hiding, `zPosition` with tree order as the
 /// tie-break (`ignoresSiblingOrder = false`), and `color` / `colorBlendFactor` tinting,
-/// which SpriteKit applies as a multiply: `rgb × ((1 − f) + f × color)`. Not covered,
+/// which SpriteKit applies as a multiply, `rgb × ((1 − f) + f × color)`, with the colour in sRGB. Not covered,
 /// because the art doesn't use them: rotation, blend modes other than alpha, shaders,
 /// effect/crop nodes, and textures cut from an atlas. Labels and shapes are skipped; the
 /// view draws those (the status bubble) itself.
 ///
-/// Sprites land on whole art pixels, the way SpriteKit's nearest filtering places them
-/// at 1 point per art pixel; anything finer than an art pixel is gone. Colours are blended
+/// Sprites land on whole art pixels, where SpriteKit places them at 1 point per art pixel;
+/// anything finer than an art pixel is gone. Colours are blended
 /// as premultiplied 8-bit values, like the GPU does into an 8-bit drawable.
 @MainActor
 final class ArtCompositor {
@@ -96,10 +96,12 @@ final class ArtCompositor {
         }
         let w = abs(base.width) * sx, h = abs(base.height) * sy
         guard w != 0, h != 0 else { return nil }
-        // Edges in art pixels; a pixel is covered when its centre is inside (as the GPU does).
+        // Edges in whole art pixels. Half a pixel rounds up, which is where SpriteKit puts a
+        // sprite at 1 point per art pixel (checked with `--render-check`).
         let left = x - node.anchorPoint.x * w, bottom = y - node.anchorPoint.y * h
-        let x0 = Int((min(left, left + w) - 0.5).rounded(.up)), x1 = Int((max(left, left + w) - 0.5).rounded(.up))
-        let y0 = Int((min(bottom, bottom + h) - 0.5).rounded(.up)), y1 = Int((max(bottom, bottom + h) - 0.5).rounded(.up))
+        func edge(_ v: CGFloat) -> Int { Int((v + 0.5).rounded(.down)) }
+        let x0 = edge(min(left, left + w)), x1 = edge(max(left, left + w))
+        let y0 = edge(min(bottom, bottom + h)), y1 = edge(max(bottom, bottom + h))
         guard x1 > x0, y1 > y0, x1 > 0, y1 > 0, x0 < width, y0 < height else { return nil }
 
         let a = UInt8((min(max(alpha, 0), 1) * 255).rounded())
@@ -120,10 +122,11 @@ final class ArtCompositor {
                       alpha: plainAlpha, r: channel(cr), g: channel(cg), b: channel(cb))
     }
 
-    /// RGBA of a colour as given (calibrated values are used as they are, like the textures' bytes).
+    /// RGBA of a colour in sRGB. SpriteKit converts to sRGB before tinting: the night tint,
+    /// calibrated (0.16, 0.2, 0.42), multiplies like (0.21, 0.27, 0.48) (checked with `--render-check`).
     private func components(_ color: NSColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
         if let cached = lastColor, cached.0 === color { return cached.1 }
-        let rgb = color.usingColorSpace(.genericRGB) ?? color.usingColorSpace(.deviceRGB)
+        let rgb = color.usingColorSpace(.sRGB) ?? color.usingColorSpace(.deviceRGB)
         var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
         rgb?.getRed(&r, green: &g, blue: &b, alpha: &a)
         let value = (r, g, b, a)
