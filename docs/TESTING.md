@@ -19,6 +19,8 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 | 6 | 말풍선 | Ambient 마을 클릭 → 4초 안에 다시 클릭 | "Today: …"가 280pt 창 안에 들어감 |
 | 7 | 동작 줄이기 | 시스템 설정 → 손쉬운 사용 → 디스플레이 → 동작 줄이기 (macOS 27: 손쉬운 사용 → 동작) | 구름·나무·연기·빗줄기 멈춤/숨김, 주민은 걸음 |
 | 8 | 로그인 시 열기 | Settings → Startup (개발자 모드가 아닌 `/Applications` 앱) | 로그인 항목에 등장, 로그아웃→로그인 후 자동 실행 |
+| 10 | 마을 테마 | Developer → Demo Mode → Level 10 → Theme: … (11종), Time: Night, Season: Winter | 마을 뒤편에 테마 건물, 랜드마크가 가운데. 밤 창문 불빛, 겨울 지붕 눈. 앞줄 마을은 그대로 |
+| 11 | 다음 건물 예고 | Demo 끄기 → Town Status | "Next building: …" 줄. 활동 기록이 꺼져 있으면 Countryside |
 | 9 | 성능 | 실행 중인 앱을 끄고 `"/Applications/Oddly Town.app/Contents/MacOS/OddlyTown" --measure 300` ([자가 측정](#자가-측정---measure), 샌드박스 셸에서도 됨) | 평균 CPU 1% 이하, 메모리 150MB 이하 (출력 붙여넣기) |
 
 문제가 있으면 번호와 함께 스크린샷이나 한 줄 설명을 남겨 주세요. 9번 출력은 그대로 붙여 주시면 됩니다.

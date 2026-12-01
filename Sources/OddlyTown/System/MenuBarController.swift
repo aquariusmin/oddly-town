@@ -71,6 +71,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         for level in 1...controller.engine.rules.maxLevel {
             items.append(item("Level \(level)", #selector(demoLevel(_:)), on: demo?.level == level, tag: level))
         }
+        items.append(item("Theme: This Town", #selector(demoTheme(_:)), on: demo != nil && demo?.theme == nil, tag: -1))
+        for (index, theme) in TownTheme.allCases.enumerated() {
+            items.append(item("Theme: \(theme.displayName)", #selector(demoTheme(_:)), on: demo?.theme == theme, tag: index))
+        }
         items.append(.separator())
         items.append(item("Time: Real Clock", #selector(demoPhase(_:)), on: demo != nil && demo?.phase == nil && demo?.cycling == false, tag: -1))
         for (index, phase) in DayPhase.allCases.enumerated() {
@@ -175,6 +179,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func demoPhase(_ sender: NSMenuItem) {
         let phases = DayPhase.allCases
         controller.setDemoPhase(phases.indices.contains(sender.tag) ? phases[sender.tag] : nil)
+    }
+
+    @objc private func demoTheme(_ sender: NSMenuItem) {
+        let themes = TownTheme.allCases
+        controller.setDemoTheme(themes.indices.contains(sender.tag) ? themes[sender.tag] : nil)
     }
 
     @objc private func demoSeason(_ sender: NSMenuItem) {

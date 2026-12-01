@@ -29,6 +29,11 @@ struct StatusView: View {
                 } else {
                     Text("Fully grown for this version.").font(.callout).foregroundStyle(.secondary)
                 }
+                if let next = status.nextBlock, !status.isDemo {
+                    Text(next.share.map { "Next building: \(next.theme.displayName) style, from \(Int(($0 * 100).rounded()))% of themed app time this level" }
+                         ?? "Next building: Countryside (no app type leads this level yet)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if let today = status.remainingToday, !status.isDemo {
                     Text(today > 0
                          ? "Growth left today: \(DurationText.short(today))"

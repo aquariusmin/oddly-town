@@ -11,6 +11,7 @@ struct DemoState {
     var decor: DecorLayout
     var season: Season?         // nil = follow the real calendar (and the Seasons setting)
     var weather: Weather?       // nil = the real forecast for this town
+    var theme: TownTheme?       // nil = this town's own blocks; otherwise every block in this theme
 }
 
 /// Wires the pure core (growth, activity, behaviour, events, persistence) to the macOS
@@ -55,7 +56,7 @@ final class AppController: NSObject {
     private let idleThreshold: TimeInterval = 300
 
     init(environment: AppEnvironment) {
-        let engine = GrowthEngine(rules: .standard)
+        let engine = GrowthEngine(rules: .themed)
         let townStore = JSONFileStore<TownState>(url: environment.dataDirectory.appendingPathComponent("town.json"))
         let settingsStore = JSONFileStore<AppSettings>(url: environment.dataDirectory.appendingPathComponent("settings.json"))
 
@@ -570,10 +571,18 @@ final class AppController: NSObject {
                 phase: demo.phase ?? DayPhase.at(now),
                 lateNight: demo.phase == nil && TownSnapshot.isLateNight(now),
                 season: season,
-                weather: demo.weather ?? WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed)
+                weather: demo.weather ?? WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed),
+                blocks: demoBlocks(demo)
             )
         }
         return TownSnapshot.make(state: state, engine: engine, now: now, seasons: model.settings.seasons)
+    }
+
+    /// The demo level's blocks: all in the chosen theme, or this town's own (Countryside past them).
+    private func demoBlocks(_ demo: DemoState) -> [TownTheme] {
+        let count = engine.blockCount(forLevel: demo.level)
+        if let theme = demo.theme { return Array(repeating: theme, count: count) }
+        return (0..<count).map { state.blocks.indices.contains($0) ? state.blocks[$0] : .countryside }
     }
 
     private func demoUnlocked(_ demo: DemoState) -> Set<TownFeature> {
@@ -616,7 +625,8 @@ final class AppController: NSObject {
             unlocked: unlocked,
             isDemo: demo != nil,
             season: snapshot.season,
-            weather: snapshot.weather
+            weather: snapshot.weather,
+            nextBlock: demo == nil ? engine.nextBlockForecast(state) : nil
         )
         let decor = demo?.decor ?? state.decor
         if model.decor != decor { model.decor = decor }
@@ -701,6 +711,12 @@ final class AppController: NSObject {
         guard demo != nil else { return }
         stopDemoCycle()
         demo?.phase = phase
+        refresh()
+    }
+
+    func setDemoTheme(_ theme: TownTheme?) {
+        guard demo != nil else { return }
+        demo?.theme = theme
         refresh()
     }
 

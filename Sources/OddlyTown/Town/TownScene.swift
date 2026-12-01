@@ -89,6 +89,13 @@ final class TownScene: SKScene {
     private static let weatherParticleCount = 28
     private(set) var weather: Weather = .clear
 
+    /// Back-row theme blocks and backdrops (`ThemeArt`), rebuilt only when they change.
+    let themeLayer = SKNode()
+    private var themeSeasonal: [(Season) -> Void] = []
+    private var themeLights: [SKNode] = []
+    /// The phase tint the day/night fade is heading to, for sprites created mid-way.
+    private var currentTint: (NSColor, CGFloat) = (.white, 0)
+
     init(pixelScale: Int, interactive: Bool) {
         self.pixelScale = max(1, pixelScale)
         self.interactive = interactive
@@ -143,6 +150,10 @@ final class TownScene: SKScene {
         }
         if previous?.decor != next.decor {
             applyDecor(next.decor)
+        }
+        if previous?.blocks != next.blocks || previous?.backdrops != next.backdrops
+            || previous?.construction != next.construction {
+            applyThemes(next)
         }
         if next.season != season {
             applySeason(next.season)
@@ -219,6 +230,7 @@ final class TownScene: SKScene {
         }
 
         buildSky()
+        world.addChild(themeLayer)
         buildGround()
         buildBaseTown()
         buildLevelFeatures()
@@ -647,6 +659,50 @@ final class TownScene: SKScene {
     private func applySeason(_ next: Season) {
         season = next
         for retexture in seasonalSprites { retexture(next) }
+        for retexture in themeSeasonal { retexture(next) }
+    }
+
+    // MARK: Theme blocks
+
+    /// Sky (-50) < backdrops < blocks < construction < ground (-20) < the village.
+    private func applyThemes(_ next: TownSnapshot) {
+        themeLayer.removeAllChildren()
+        tintables.removeAll { $0.parent == nil }
+        themeSeasonal.removeAll()
+        themeLights.removeAll()
+        var horizon = PixelCanvas.base
+        for (i, theme) in next.backdrops.enumerated() {
+            let tier = next.blocks.filter { $0.theme == theme }.count
+            if let art = ThemeArt.backdrop(theme, tier: tier, horizon: &horizon) {
+                addThemeSprite(art, z: -38 + CGFloat(i) * 0.1)
+            }
+        }
+        // Lot order, the landmark last so it stands in front.
+        let ordered = next.blocks.filter { !$0.isLandmark } + next.blocks.filter(\.isLandmark)
+        for (i, block) in ordered.enumerated() {
+            if let art = ThemeArt.block(block) { addThemeSprite(art, z: -32 + CGFloat(i) * 0.1) }
+        }
+        if let lot = next.construction, let art = ThemeArt.construction(lot: lot) {
+            addThemeSprite(art, z: -31)
+        }
+    }
+
+    private func addThemeSprite(_ art: ThemeSprite, z: CGFloat) {
+        let texture = { (season: Season) -> SKTexture in
+            art.snows
+                ? TownArt.seasonal(art.name, art.rows, palette: art.palette, role: .structure, season: season)
+                : TownArt.tex(art.name, art.rows, palette: art.palette)
+        }
+        let node = sprite(texture(season), left: CGFloat(art.left), y: CGFloat(art.bottom), z: z, parent: themeLayer)
+        node.color = currentTint.0
+        node.colorBlendFactor = currentTint.1
+        if art.snows { themeSeasonal.append { node.texture = texture($0) } }
+        if let lights = art.lights {
+            let glow = sprite(lights.texture, left: CGFloat(lights.left), y: CGFloat(lights.bottom), z: z + 0.05,
+                              tint: false, parent: themeLayer)
+            glow.alpha = snapshot?.phase.lightsOn == true ? 1 : 0
+            themeLights.append(glow)
+        }
     }
 
     private func glow(radius: Int, center: CGPoint, parent: SKNode) -> SKSpriteNode {
@@ -736,6 +792,7 @@ final class TownScene: SKScene {
             }
         }
         let duration = animated ? 3.0 : 0
+        currentTint = tint
         for node in tintables {
             node.removeAction(forKey: "tint")
             if animated {
@@ -756,7 +813,7 @@ final class TownScene: SKScene {
         let lightsOn: CGFloat = phase.lightsOn ? 1 : 0
         // Houses go dark late at night; the workshop and nook windows too. Lamps stay lit.
         for light in lights { fade(light.node, to: lateNight ? 0 : lightsOn, duration: duration) }
-        for glow in lampGlows + slotGlows { fade(glow, to: lightsOn, duration: duration) }
+        for glow in lampGlows + slotGlows + themeLights { fade(glow, to: lightsOn, duration: duration) }
         fade(starField, to: phase == .night ? 1 : 0, duration: duration)
         fade(fireflies, to: phase == .night ? 1 : 0, duration: duration)
         captureBackdropFollow(phase, animated: animated)
