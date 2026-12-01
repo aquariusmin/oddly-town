@@ -18,6 +18,8 @@ public enum JournalMoment: Equatable, Sendable {
     case shower(Weather, firstSnow: Bool)
     /// Residents `a` and `b` (indices) had a chat.
     case chat(Int, Int)
+    /// A back-row block went up: the theme's `nth` block (0 = first, 4 = its landmark).
+    case built(TownTheme, nth: Int)
 
     /// Same key twice in one day is written once.
     public var key: String {
@@ -28,13 +30,14 @@ public enum JournalMoment: Equatable, Sendable {
         case .seasonBegan(let season): return "season:\(season.rawValue)"
         case .shower(let weather, let first): return first ? "first-snow" : "weather:\(weather.rawValue)"
         case .chat(let a, let b): return "chat:\(min(a, b))-\(max(a, b))"
+        case .built(let theme, let nth): return "block:\(theme.rawValue):\(nth)"
         }
     }
 
     /// Milestones are always written; everyday moments share a daily limit.
     public var isMilestone: Bool {
         switch self {
-        case .levelUp, .arrived, .seasonBegan: return true
+        case .levelUp, .arrived, .seasonBegan, .built: return true
         case .shower(_, let first): return first
         case .event, .chat: return false
         }
@@ -85,6 +88,9 @@ public enum JournalMoment: Equatable, Sendable {
             return pick(["It snowed for a while.", "Snow fell quietly over the town."])
         case .shower(_, _):
             return pick(["It rained for a while.", "A shower passed over the town.", "Rain kept everyone indoors for a bit."])
+        case .built(let theme, let nth):
+            let lines = Self.blockLines[theme] ?? ("A new building went up behind town.", "The town grew behind the houses.", "")
+            return nth == 0 ? lines.first : (nth == ThemePlanner.landmarkIndex && !lines.landmark.isEmpty ? lines.landmark : lines.later)
         case .chat(let a, let b):
             let (first, second) = a < b ? (a, b) : (b, a)
             return pick(["\(name(first)) and \(name(second)) had a chat in the square.",
@@ -92,6 +98,32 @@ public enum JournalMoment: Equatable, Sendable {
                          "\(name(second)) caught up with \(name(first))."])
         }
     }
+}
+
+extension JournalMoment {
+    /// (first block, later blocks, landmark) per theme. Like the activity buildings, these
+    /// hint at what kind of app was used, so they're removed when activity history is erased.
+    static let blockLines: [TownTheme: (first: String, later: String, landmark: String)] = [
+        .metropolis: ("A brick building went up behind the houses.", "Another building rose behind town.",
+                      "A tall tower with a shining crown now tops the skyline."),
+        .launchTown: ("A small lab opened behind town.", "More of the launch site was built.",
+                      "A rocket stands ready on its pad."),
+        .artistHill: ("Painted houses went up on the hill.", "More colour came to the hill.",
+                      "Someone planted a giant paintbrush on the hill."),
+        .studioLot: ("A film stage was built behind town.", "The studio lot grew.",
+                     "A grand theatre opened, searchlights and all."),
+        .musicQuarter: ("A little club opened behind town.", "The music quarter grew.",
+                        "An open-air band shell was built."),
+        .castleTown: ("A stone tower rose behind town.", "The castle walls grew.", "The castle keep is finished."),
+        .scholarTown: ("A brick hall opened behind town.", "The college grew.",
+                       "The college clock tower struck its first hour."),
+        .gardenTown: ("A greenhouse went up behind town.", "The gardens spread.", "A glass dome full of trees opened."),
+        .harbor: ("A warehouse went up by the water.", "The harbour grew busier.",
+                  "The lighthouse lit up for the first time."),
+        .boardwalk: ("A striped tent went up by the beach.", "The boardwalk grew.",
+                     "A Ferris wheel now turns over the boardwalk."),
+        .countryside: ("A barn went up behind town.", "The farm grew.", "A windmill was built on the hill."),
+    ]
 }
 
 public struct JournalEntry: Codable, Equatable, Sendable {
@@ -235,16 +267,20 @@ public struct JournalWatcher: Sendable {
     private var level: Int?
     private var unlocked: Set<TownFeature>?
     private var weather: Weather?
+    private var blocks: [TownTheme]?
 
     public init() {}
 
-    /// What's new since the last call: level-ups, arrivals (in a stable order), a shower starting.
+    /// What's new since the last call: level-ups, arrivals and new blocks (in a stable order),
+    /// a shower starting.
     public mutating func changes(level: Int, unlocked: Set<TownFeature>, weather: Weather,
-                                 snowedThisSeason: Bool) -> [JournalMoment] {
+                                 snowedThisSeason: Bool, blocks: [TownTheme] = []) -> [JournalMoment] {
+        let oldBlocks = self.blocks
         defer {
             self.level = level
             self.unlocked = unlocked
             self.weather = weather
+            self.blocks = blocks
         }
         guard let oldLevel = self.level, let oldUnlocked = self.unlocked, let oldWeather = self.weather else { return [] }
         var moments: [JournalMoment] = []
@@ -252,6 +288,11 @@ public struct JournalWatcher: Sendable {
             moments += ((oldLevel + 1)...level).map { .levelUp($0) }
         }
         moments += TownFeature.allCases.filter { unlocked.contains($0) && !oldUnlocked.contains($0) }.map { .arrived($0) }
+        if let oldBlocks, blocks.count > oldBlocks.count {
+            for i in oldBlocks.count..<blocks.count {
+                moments.append(.built(blocks[i], nth: blocks[..<i].filter { $0 == blocks[i] }.count))
+            }
+        }
         if weather.isWet && weather != oldWeather {
             moments.append(.shower(weather, firstSnow: weather == .snow && !snowedThisSeason))
         }

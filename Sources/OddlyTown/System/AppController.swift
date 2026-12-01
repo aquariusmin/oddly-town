@@ -497,7 +497,8 @@ final class AppController: NSObject {
         let newSeason = journal.noteSeason(snapshot.season)
         if let newSeason { writeJournal(newSeason) } else if seasonBefore != journal.lastSeason { saveJournal() }
         let moments = journalWatcher.changes(level: engine.level(of: state), unlocked: engine.unlockedFeatures(of: state),
-                                             weather: snapshot.weather, snowedThisSeason: journal.snowedThisSeason)
+                                             weather: snapshot.weather, snowedThisSeason: journal.snowedThisSeason,
+                                             blocks: state.blocks)
         for moment in moments { writeJournal(moment) }
     }
 
@@ -532,12 +533,12 @@ final class AppController: NSObject {
 
     private func confirmResetActivity() {
         guard confirm("Erase activity history?",
-                      "All saved category times are deleted. Buildings that came from activity will disappear, along with their journal lines; time-based growth is kept.",
+                      "All saved category times are deleted. Buildings that came from activity will disappear and the buildings behind town turn to farmland, along with their journal lines; time-based growth is kept.",
                       action: "Erase") else { return }
         state = state.forgettingActivity()
         // Buildings that came from activity leave the journal too, so it can't hint at app use.
         let activityKeys = Set(engine.rules.activityUnlocks.map { JournalMoment.arrived($0.feature).key })
-        journal.removeEntries { activityKeys.contains($0.key) }
+        journal.removeEntries { activityKeys.contains($0.key) || $0.key.hasPrefix("block:") }
         saveJournal()
         publishJournal()
         accumulator = ActivityAccumulator()

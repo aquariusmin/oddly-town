@@ -231,6 +231,23 @@ import Testing
         #expect(forgotten.kindSeconds.isEmpty && forgotten.activitySeconds.isEmpty && forgotten.levelKindSeconds.isEmpty)
     }
 
+    @Test func journalNotesNewBlocks() {
+        var watcher = JournalWatcher()
+        #expect(watcher.changes(level: 4, unlocked: [], weather: .clear, snowedThisSeason: false, blocks: [.harbor]).isEmpty)
+        let moments = watcher.changes(level: 8, unlocked: [], weather: .clear, snowedThisSeason: false,
+                                      blocks: [.harbor, .metropolis, .harbor, .harbor, .harbor, .harbor])
+        #expect(moments.filter { if case .built = $0 { return true } else { return false } }
+                == [.built(.metropolis, nth: 0), .built(.harbor, nth: 1), .built(.harbor, nth: 2),
+                    .built(.harbor, nth: 3), .built(.harbor, nth: 4)])
+        #expect(JournalMoment.built(.harbor, nth: 4).text(names: [], variant: 0) == "The lighthouse lit up for the first time.")
+        #expect(JournalMoment.built(.harbor, nth: 0).isMilestone)
+        #expect(JournalMoment.built(.harbor, nth: 4).key.hasPrefix("block:"))
+        for theme in TownTheme.allCases {
+            let texts = [0, 1, 4].map { JournalMoment.built(theme, nth: $0).text(names: [], variant: 0) }
+            #expect(Set(texts).count == 3, "\(theme) has first, later and landmark lines")
+        }
+    }
+
     @Test func kindOverridesDecode() throws {
         let json = Data(#"{"kindOverrides":{"com.example.a":"music","com.example.b":"nonsense"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: json)
