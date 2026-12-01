@@ -100,4 +100,12 @@ public struct GrowthRules: Equatable, Sendable {
             ActivityUnlock(category: .entertainment, feature: .festivalBunting, requiredSeconds: 0.75 * hour, minimumLevel: 1),
         ]
     )
+
+    /// Ten levels: Levels 4–10 build theme blocks (docs/DESIGN-TOWN-THEMES.md). Otherwise the
+    /// same as `standard`. Not the app's default until the blocks are drawn.
+    public static let themed: GrowthRules = {
+        var rules = standard
+        rules.levelThresholds = [2, 6, 15, 30, 55, 90, 140, 200, 280].map { $0 * hour }
+        return rules
+    }()
 }

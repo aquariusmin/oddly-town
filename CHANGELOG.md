@@ -3,6 +3,7 @@
 ## [Unreleased] — Capture Studio, Seasons, Weather, Journal
 
 ### Added
+- **마을 테마 Core** (설계: docs/DESIGN-TOWN-THEMES.md, #20): `ActivityKind`(12종) 분류표, `TownTheme`(11종), `ThemePlanner`(테마 결정·배치·배경 순서), `GrowthRules.themed`(10레벨, 280시간). 앱은 지금부터 종류별 시간을 기록하지만, 기본 규칙은 아직 3레벨이라 화면은 바뀌지 않습니다. `settings.json`에 `kindOverrides`를 추가했습니다(스키마 버전 유지). 활동 기록을 지우면 블록 테마도 농촌으로 돌아갑니다. 테스트 23개 추가(총 139개).
 - **Capture Studio** (Developer → Capture Studio…): 홍보 영상 촬영 전용 창. Ambient Mode와 별개이고, Demo 상태만 씁니다(저장 안 됨).
   - 테두리·UI 없음, 창 위에서 포인터 숨김, 모든 조작은 단축키.
   - 정수 배율 2×/3×/4×(화면에 맞게 자동 선택)와 클로즈업 1–4×. 화면비 9:16·1:1·16:9.

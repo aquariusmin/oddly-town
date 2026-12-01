@@ -46,6 +46,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var seasons: SeasonSetting = .automatic
     /// Bundle ID → category, takes priority over the built-in table.
     public var categoryOverrides: [String: ActivityCategory] = [:]
+    /// Bundle ID → activity kind (town theme), takes priority over the built-in table.
+    /// Added in 0.4 (no schema bump: missing → empty).
+    public var kindOverrides: [String: ActivityKind] = [:]
 
     public init() {}
 
@@ -64,6 +67,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, windowWidth, corner, customOrigin, townVisible, animationsEnabled, clickThrough
         case floatAboveWindows, showOverFullScreenApps, activityTrackingEnabled, categoryOverrides, seasons
+        case kindOverrides
     }
 
     public init(from decoder: Decoder) throws {
@@ -86,6 +90,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         seasons = (try? c.decodeIfPresent(SeasonSetting.self, forKey: .seasons)) ?? d.seasons
         let rawOverrides = (try? c.decodeIfPresent([String: String].self, forKey: .categoryOverrides)) ?? [:]
         categoryOverrides = rawOverrides.compactMapValues(ActivityCategory.init(rawValue:))
+        let rawKinds = (try? c.decodeIfPresent([String: String].self, forKey: .kindOverrides)) ?? [:]
+        kindOverrides = rawKinds.compactMapValues(ActivityKind.init(rawValue:))
         if corner == .custom && customOrigin == nil { corner = .bottomRight }
     }
 }

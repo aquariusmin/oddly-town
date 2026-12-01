@@ -4,6 +4,8 @@ import Foundation
 /// lenient so older (v1) or partially damaged files load with defaults instead of failing.
 ///
 /// Schema history: v1 (0.1.0) — growth and activity. v2 (0.2.0) — adds `decor`.
+/// 0.4 adds the theme fields (`kindSeconds`, `levelKindSeconds`, `levelGrowthSeconds`,
+/// `blocks`) without a version bump: missing fields decode as empty.
 public struct TownState: Codable, Equatable, Sendable {
     public static let currentSchemaVersion = 2
 
@@ -18,6 +20,15 @@ public struct TownState: Codable, Equatable, Sendable {
     public var growthSecondsOnCapDay: TimeInterval
     /// Town Mode decorations. v1 files get `DecorLayout.standard`.
     public var decor: DecorLayout
+    /// Estimated frontmost-app seconds per kind, lifetime (only while tracking is enabled).
+    public var kindSeconds: [ActivityKind: TimeInterval]
+    /// Seconds per kind since the last level-up: decides the next block's theme.
+    public var levelKindSeconds: [ActivityKind: TimeInterval]
+    /// Town time credited since the last level-up.
+    public var levelGrowthSeconds: TimeInterval
+    /// Back-row block themes, one per level from `ThemePlanner.firstBlockLevel`, in level order.
+    /// Once decided a block never changes.
+    public var blocks: [TownTheme]
 
     public init(
         createdAt: Date = Date(),
@@ -25,7 +36,11 @@ public struct TownState: Codable, Equatable, Sendable {
         activitySeconds: [ActivityCategory: TimeInterval] = [:],
         capDay: String? = nil,
         growthSecondsOnCapDay: TimeInterval = 0,
-        decor: DecorLayout = .standard
+        decor: DecorLayout = .standard,
+        kindSeconds: [ActivityKind: TimeInterval] = [:],
+        levelKindSeconds: [ActivityKind: TimeInterval] = [:],
+        levelGrowthSeconds: TimeInterval = 0,
+        blocks: [TownTheme] = []
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.createdAt = createdAt
@@ -34,6 +49,10 @@ public struct TownState: Codable, Equatable, Sendable {
         self.capDay = capDay
         self.growthSecondsOnCapDay = growthSecondsOnCapDay
         self.decor = decor
+        self.kindSeconds = kindSeconds
+        self.levelKindSeconds = levelKindSeconds
+        self.levelGrowthSeconds = levelGrowthSeconds
+        self.blocks = blocks
     }
 
     public func activitySeconds(for category: ActivityCategory) -> TimeInterval {
@@ -42,6 +61,7 @@ public struct TownState: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, growthSeconds, activitySeconds, capDay, growthSecondsOnCapDay, decor
+        case kindSeconds, levelKindSeconds, levelGrowthSeconds, blocks
     }
 
     public init(from decoder: Decoder) throws {
@@ -60,6 +80,33 @@ public struct TownState: Codable, Equatable, Sendable {
         capDay = try? c.decodeIfPresent(String.self, forKey: .capDay)
         growthSecondsOnCapDay = Self.sanitize((try? c.decodeIfPresent(Double.self, forKey: .growthSecondsOnCapDay)) ?? 0)
         decor = (try? c.decodeIfPresent(DecorLayout.self, forKey: .decor)) ?? .standard
+        kindSeconds = Self.decodeKinds(c, .kindSeconds)
+        levelKindSeconds = Self.decodeKinds(c, .levelKindSeconds)
+        levelGrowthSeconds = Self.sanitize((try? c.decodeIfPresent(Double.self, forKey: .levelGrowthSeconds)) ?? 0)
+        // Unknown theme names (a newer version's) become Countryside so block positions hold.
+        let rawBlocks = (try? c.decodeIfPresent([String].self, forKey: .blocks)) ?? []
+        blocks = rawBlocks.map { TownTheme(rawValue: $0) ?? .countryside }
+    }
+
+    /// As `[String: Double]` so an unknown kind doesn't discard the rest.
+    private static func decodeKinds(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> [ActivityKind: TimeInterval] {
+        let raw = (try? c.decodeIfPresent([String: Double].self, forKey: key)) ?? [:]
+        var kinds: [ActivityKind: TimeInterval] = [:]
+        for (name, value) in raw {
+            if let kind = ActivityKind(rawValue: name) { kinds[kind] = sanitize(value) }
+        }
+        return kinds
+    }
+
+    /// Activity history erased (Settings → Erase activity history): times go, and blocks
+    /// keep their places but lose their themes, so the town can't hint at past app use.
+    public func forgettingActivity() -> TownState {
+        var next = self
+        next.activitySeconds = [:]
+        next.kindSeconds = [:]
+        next.levelKindSeconds = [:]
+        next.blocks = blocks.map { _ in .countryside }
+        return next
     }
 
     static func sanitize(_ value: Double) -> Double {
