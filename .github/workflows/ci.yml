@@ -68,12 +68,14 @@ jobs:
             env "$@" perl -e 'alarm 120; exec @ARGV' "$app" --measure 30 | tee "$out"
             grep -q '^CPU  *avg' "$out"
             # The timer and bitmap renderers must actually tick and draw.
-            case $name in timer*|bitmap) grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out" ;; esac
+            case $name in timer*|bitmap*) { grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out"; } || exit 1 ;; esac
+            case $name in bitmap*) grep -q '^Draw steps' "$out" || exit 1 ;; esac
           }
           run skview ODDLY_AMBIENT_RENDERER=skview
           run timer ODDLY_AMBIENT_RENDERER=timer
           run timer-snap ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1
           run bitmap ODDLY_AMBIENT_RENDERER=bitmap
+          run bitmap-image ODDLY_AMBIENT_RENDERER=bitmap ODDLY_BITMAP_UPLOAD=image
           run paused ODDLY_AMBIENT_FPS=0
 
       # Draws fixed towns with SpriteKit and with the bitmap renderer's CPU compositor and
