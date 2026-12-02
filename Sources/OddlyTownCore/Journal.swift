@@ -118,7 +118,7 @@ extension JournalMoment {
         .scholarTown: ("A brick hall opened behind town.", "The college grew.",
                        "The college clock tower struck its first hour."),
         .gardenTown: ("A greenhouse went up behind town.", "The gardens spread.", "A glass dome full of trees opened."),
-        .harbor: ("A warehouse went up by the water.", "The harbour grew busier.",
+        .harbor: ("A warehouse went up by the water, and a new path leads to a little jetty.", "The harbour grew busier.",
                   "The lighthouse lit up for the first time."),
         .boardwalk: ("A striped tent went up by the beach.", "The boardwalk grew.",
                      "A Ferris wheel now turns over the boardwalk."),

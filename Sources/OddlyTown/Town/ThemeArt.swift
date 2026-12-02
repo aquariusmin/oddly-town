@@ -140,6 +140,21 @@ struct PixelCanvas {
 
     static func hash(_ i: Int) -> Int { ((i &* 2_654_435_761) >> 9) & 0xFF }
 
+    /// Fades everything drawn (not the night lights) toward `color` by `amount` (0–1), so
+    /// ordinary back-row blocks sit behind the village and the landmark.
+    mutating func haze(toward color: UInt32, amount: Double) {
+        func channel(_ c: UInt32, _ shift: UInt32) -> Double { Double((c >> shift) & 0xFF) }
+        for i in body.indices {
+            guard let c = body[i] else { continue }
+            var out: UInt32 = 0
+            for shift: UInt32 in [16, 8, 0] {
+                let v = channel(c, shift) * (1 - amount) + channel(color, shift) * amount
+                out |= UInt32(v) << shift
+            }
+            body[i] = out
+        }
+    }
+
     // MARK: Output
 
     /// The drawn part as a sprite, or nil if nothing was drawn.
@@ -203,6 +218,13 @@ private enum C {
 
 private let B = PixelCanvas.base
 
+/// Ordinary blocks fade toward the far skyline's colour; the landmark keeps full contrast.
+private let blockHaze = (color: UInt32(0xB9C6D6), amount: 0.30)
+/// Sky is left above these (art pixels): ordinary blocks, and lower behind the two houses.
+private let ordinaryTop = 44, lowTop = 34
+/// Lot centres behind the cottage and the blue house: kept low so sky shows behind them.
+private let lowLots: Set<Int> = [27, 92]
+
 enum ThemeArt {
     private static var cache: [String: ThemeSprite?] = [:]
 
@@ -225,7 +247,12 @@ enum ThemeArt {
         // Only Metropolis pieces change with the tier.
         let tierKey = block.theme == .metropolis ? "-t\(tier)" : ""
         return cached("theme-\(block.theme.rawValue)-\(piece < 0 ? "landmark" : "\(piece)")\(tierKey)-x\(cx)") { c in
-            if piece < 0 { landmark(block.theme, &c, cx, tier) } else { ordinary(block.theme, piece % 6, &c, cx, tier) }
+            if piece < 0 {
+                landmark(block.theme, &c, cx, tier)
+            } else {
+                ordinary(block.theme, piece % 6, &c, cx, tier)
+                c.haze(toward: blockHaze.color, amount: blockHaze.amount)
+            }
         }
     }
 
@@ -254,6 +281,22 @@ enum ThemeArt {
             c.light(cx + 14, B + 25, 0xE0574A)
         }
     }
+
+    /// The harbor jetty behind the village: a water inlet, a rowboat and a short jetty, at
+    /// the end of a side path off the main path (`dockPathX`). Shown with any Harbor block.
+    static func dock() -> ThemeSprite? {
+        cached("theme-dock", snows: false) { c in
+            let plank: UInt32 = 0xB57D4C, plankD: UInt32 = 0x8A5A34, water: UInt32 = 0x5DA9D6
+            for y in 16..<21 { c.hline(44, 63, y, water) }
+            c.hline(44, 63, 20, 0x8CC8E8); c.hline(47, 49, 18, 0xBFE3F5); c.hline(60, 62, 19, 0xBFE3F5)
+            c.fill(54, 17, 9, 2, plank); c.hline(54, 62, 19, plankD)
+            for x in [54, 58, 62] { c.vline(x, 15, 16, plankD) }
+            c.vline(62, 19, 22, C.k); c.px(62, 22, plankD)
+            c.hline(45, 51, 18, C.k); c.hline(46, 50, 17, 0xD0644A); c.hline(47, 49, 16, C.k)
+        }
+    }
+    /// Left edge of the 2-pixel side path to the jetty; residents stand at its top.
+    static let dockPathX = 56
 
     // MARK: Dispatch
 
@@ -424,11 +467,12 @@ enum ThemeArt {
     }
 
     private static func hazeSkyline(_ c: inout PixelCanvas, _ count: Int, horizon: Int, seed: Int = 3) {
-        let col: UInt32 = 0xB9C6D6, win: UInt32 = 0xD3DCE7
+        // Paler and lower than the near row, so the town keeps some sky.
+        let col: UInt32 = 0xCBD5E1, win: UInt32 = 0xDCE3EC, tiers = min(count, 3)
         var x = 0
         while x < PixelCanvas.width {
             let w = 6 + PixelCanvas.hash(seed + x) % 7
-            let h = 10 + PixelCanvas.hash(seed * 7 + x) % (6 + count * 4) - (horizon - B) / 2
+            let h = 10 + PixelCanvas.hash(seed * 7 + x) % (6 + tiers * 4) - (horizon - B) / 2
             c.fill(x, horizon, w - 1, h, col)
             if h > 18 && PixelCanvas.hash(x) % 3 == 0 { c.vline(x + w / 2 - 1, horizon + h, horizon + h + 3, col) }
             for yy in stride(from: horizon + 4, to: horizon + h - 2, by: 3) {
@@ -466,7 +510,16 @@ enum ThemeArt {
             (12, 16, 4, C.steel, C.steelD, "antenna"), (14, 14, 4, C.darkG, C.darkGD, "glass"),
         ]
         let s = specs[k]
-        let h = s.h0 + s.dh * (tier - 1), x = cx - s.w / 2
+        // What sits on the roof, so the whole tower stays under the lot's cap.
+        let extra: Int
+        switch s.style {
+        case "water": extra = 8
+        case "setback" where tier >= 3: extra = 7 + tier + (tier >= 5 ? 5 : 0)
+        case "antenna": extra = 6
+        default: extra = 0
+        }
+        let cap = (lowLots.contains(cx) ? lowTop : ordinaryTop) - B
+        let h = max(10, min(s.h0 + s.dh * (tier - 1), cap - extra)), x = cx - s.w / 2
         let top = c.block(x, s.w, h, s.body, s.shade, roof: s.shade)
         c.windows(x + 2, s.w - 4, B + 3, top - 3, dy: s.style == "water" ? 3 : 2, seed: k * 11 + tier)
         switch s.style {
@@ -485,7 +538,8 @@ enum ThemeArt {
     /// Landmark: art-deco tower with a stepped crown and a spire.
     private static func decoTower(_ c: inout PixelCanvas, _ cx: Int, _ tier: Int) {
         let w = 13, body: UInt32 = 0xC9CED6, shade: UInt32 = 0x8C94A3
-        var top = c.block(cx - w / 2, w, 24 + 2 * tier, body, shade)
+        // Grows to tier 4 only: crown and spire stay clear of the frame's top edge.
+        var top = c.block(cx - w / 2, w, 24 + 2 * min(tier, 4), body, shade)
         c.windows(cx - w / 2 + 2, w - 4, B + 3, top - 2, dx: 2, dy: 2, seed: 7)
         for ww in [11, 9, 7, 5, 3] {
             top = c.block(cx - ww / 2, ww, 3, body, shade, base: top - 1)
@@ -613,7 +667,7 @@ enum ThemeArt {
         for i in stride(from: x + 3, to: x + 21, by: 3) { c.px(i, B + 13, 0x3D405B) }
         c.fill(cx - 3, B, 6, 8, 0x5C2A22)
         for s in [-1, 1] {
-            for d in 0..<30 {
+            for d in 0..<5 {   // short: the rays stop inside the frame
                 let bx = cx + s * (6 + d / 2), by = top + 12 + d
                 c.px(bx, by, 0xFFF6D8); c.light(bx, by, 0xFFF0B8)
             }

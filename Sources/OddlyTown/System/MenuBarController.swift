@@ -117,6 +117,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             (.walking, "Residents: Stroll"), (.sitting, "Residents: Sit"), (.working, "Residents: Work"),
             (.socializing, "Residents: Chat"), (.reading, "Residents: Read"), (.admiringFlowers, "Residents: Admire Flowers"),
             (.celebrating, "Residents: Celebrate"), (.returningHome, "Residents: Go Home"),
+            (.visitingDock, "Residents: Visit the Jetty"),
         ]
         for (activity, title) in behaviours {
             let entry = item(title, #selector(demoBehaviour(_:)))

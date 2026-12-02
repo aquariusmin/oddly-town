@@ -67,7 +67,17 @@ final class ResidentSprite {
         }
 
         if !stayingIn && node.position.y != TownScene.pathY {
-            steps.append(.moveTo(y: TownScene.pathY, duration: 0.4)) // get up from the bench
+            // Get up from the bench, or walk back down the jetty's side path.
+            let rise = abs(node.position.y - TownScene.pathY)
+            if rise > 3 {
+                let duration = Double(rise / Self.speed)
+                steps.append(.group([
+                    .moveTo(y: TownScene.pathY, duration: duration),
+                    .repeat(.animate(with: frames.walk, timePerFrame: 0.25), count: max(1, Int(duration / 0.5))),
+                ]))
+            } else {
+                steps.append(.moveTo(y: TownScene.pathY, duration: 0.4))
+            }
         }
         let distance = target.x - node.position.x
         if abs(distance) >= 1 && !instant {
@@ -147,6 +157,20 @@ final class ResidentSprite {
             return .repeat(hop, count: max(1, Int(d / 1.0)))
         case .returningHome:
             return .sequence([.fadeOut(withDuration: 0.6), .wait(forDuration: d)])
+        case .visitingDock:
+            // Up the side path to the jetty, then look out over the water.
+            let rise = TownScene.dockY - TownScene.pathY
+            let up = Double(rise / Self.speed)
+            return .sequence([
+                .group([
+                    .moveTo(y: TownScene.dockY, duration: up),
+                    .repeat(.animate(with: frames.walk, timePerFrame: 0.25), count: max(1, Int(up / 0.5))),
+                ]),
+                .setTexture(frames.idle),
+                .wait(forDuration: d * 0.6),
+                .scaleX(to: -facing, duration: 0),
+                .wait(forDuration: d * 0.4),
+            ])
         }
     }
 }
@@ -169,6 +193,7 @@ extension TownScene {
         case .workshop: return CGPoint(x: 104, y: y)
         case .artGarden: return CGPoint(x: 54 + CGFloat(index), y: y)
         case .readingNook: return CGPoint(x: 130, y: y)
+        case .dock: return CGPoint(x: CGFloat(ThemeArt.dockPathX + 1), y: y)
         }
     }
 
@@ -229,6 +254,7 @@ extension TownScene {
             case .admiringFlowers: spot = .artGarden
             case .socializing, .celebrating: spot = .plaza
             case .walking, .idle: spot = .wander(index * 2 + 1)
+            case .visitingDock: spot = .dock
             }
             let partner = (activity == .socializing && count > 1) ? (index + 1) % count : nil
             let plan = BehaviorPlan(activity: activity, spot: spot, duration: activity.durationRange.upperBound, partner: partner)
