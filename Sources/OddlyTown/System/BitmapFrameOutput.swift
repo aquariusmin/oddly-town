@@ -53,6 +53,13 @@ final class BitmapFrameOutput: AmbientFrameOutput {
         Array(zip(Self.stepNames, stepSeconds)).map { (name: $0.0, seconds: $0.1) }
     }
 
+    private static let signatureStepNames = ["walk", "sort", "compare", "overlay"]
+    private var signatureStepSeconds = [Double](repeating: 0, count: BitmapFrameOutput.signatureStepNames.count)
+    var signatureSteps: [(name: String, seconds: Double)] {
+        Array(zip(Self.signatureStepNames, signatureStepSeconds)).map { (name: $0.0, seconds: $0.1) }
+    }
+    var colorConversions: Int? { compositor.colorConversions }
+
     init(scene: SKScene, artRoot: SKNode, artSize: CGSize) {
         self.scene = scene
         self.artRoot = artRoot
@@ -77,13 +84,21 @@ final class BitmapFrameOutput: AmbientFrameOutput {
     }
 
     func signature() -> Int {
-        updateLayoutIfNeeded()
-        let collected = compositor.sprites(under: artRoot)
-        if collected != sprites {
-            sprites = collected
-            artHash &+= 1
+        var last = CACurrentMediaTime()
+        func lap(_ step: Int) {
+            let now = CACurrentMediaTime()
+            signatureStepSeconds[step] += now - last
+            last = now
         }
+        updateLayoutIfNeeded()
+        compositor.collect(under: artRoot)
+        lap(0)
+        compositor.sortCollected()
+        lap(1)
+        if compositor.updateIfChanged(&sprites) { artHash &+= 1 }
+        lap(2)
         overlayHash = overlaySignature()
+        lap(3)
         var hasher = Hasher()
         hasher.combine(artHash)
         hasher.combine(overlayHash)

@@ -37,6 +37,9 @@ final class ArtCompositor {
     private var textures: [ObjectIdentifier: TexturePixels] = [:]
     private var entries: [(z: CGFloat, order: Int, sprite: Sprite)] = []
     private var lastColor: (NSColor, (CGFloat, CGFloat, CGFloat, CGFloat))?
+    private var convertedColors: [NSColor: (CGFloat, CGFloat, CGFloat, CGFloat)] = [:]
+    /// Colour-space conversions since launch (cache misses), for `--measure`.
+    private(set) var colorConversions = 0
 
     private struct TexturePixels {
         /// Held so the identifier can't be reused by a new texture.
@@ -58,8 +61,15 @@ final class ArtCompositor {
     /// Everything visible under `root`, in drawing order. Positions are in `root`'s own
     /// coordinates (its position and scale are ignored): for the town, art pixels.
     func sprites(under root: SKNode) -> [Sprite] {
+        collect(under: root)
+        sortCollected()
+        return entries.map { $0.sprite }
+    }
+
+    /// Step 1 of `sprites(under:)`: walks the tree, in tree order.
+    func collect(under root: SKNode) {
         entries.removeAll(keepingCapacity: true)
-        guard !root.isHidden, root.alpha > 0 else { return [] }
+        guard !root.isHidden, root.alpha > 0 else { return }
         var order = 0
         func visit(_ node: SKNode, x: CGFloat, y: CGFloat, sx: CGFloat, sy: CGFloat, alpha: CGFloat, z: CGFloat) {
             for child in node.children {
@@ -77,8 +87,23 @@ final class ArtCompositor {
             }
         }
         visit(root, x: 0, y: 0, sx: 1, sy: 1, alpha: root.alpha, z: 0)
+    }
+
+    /// Step 2: puts the collected sprites in drawing order.
+    func sortCollected() {
         entries.sort { $0.z != $1.z ? $0.z < $1.z : $0.order < $1.order }
-        return entries.map { $0.sprite }
+    }
+
+    /// Step 3: whether the sorted sprites differ from `sprites`; if so, copies them into it.
+    /// No allocation when nothing changed.
+    func updateIfChanged(_ sprites: inout [Sprite]) -> Bool {
+        if sprites.count == entries.count {
+            var same = true
+            for i in entries.indices where entries[i].sprite != sprites[i] { same = false; break }
+            if same { return false }
+        }
+        sprites = entries.map { $0.sprite }
+        return true
     }
 
     /// Whether `SKSpriteNode.size` already includes the node's own scale (checked once, at runtime).
@@ -106,15 +131,21 @@ final class ArtCompositor {
 
         let a = UInt8((min(max(alpha, 0), 1) * 255).rounded())
         guard a > 0 else { return nil }
-        let (cr, cg, cb, ca) = components(node.color)
         if let texture = node.texture {
-            let f = min(max(node.colorBlendFactor, 0), 1)
-            func multiplier(_ c: CGFloat) -> UInt16 { UInt16(((1 - f + f * c) * 256).rounded()) }
             cache(texture)
+            let f = min(max(node.colorBlendFactor, 0), 1)
+            // Untinted (most sprites by day): the colour doesn't matter, so don't fetch it.
+            guard f > 0 else {
+                return Sprite(texture: ObjectIdentifier(texture), x: x0, y: y0, width: x1 - x0, height: y1 - y0,
+                              flipX: w < 0, flipY: h < 0, alpha: a, r: 256, g: 256, b: 256)
+            }
+            let (cr, cg, cb, _) = components(node.color)
+            func multiplier(_ c: CGFloat) -> UInt16 { UInt16(((1 - f + f * c) * 256).rounded()) }
             return Sprite(texture: ObjectIdentifier(texture), x: x0, y: y0, width: x1 - x0, height: y1 - y0,
                           flipX: w < 0, flipY: h < 0, alpha: a,
                           r: multiplier(cr), g: multiplier(cg), b: multiplier(cb))
         }
+        let (cr, cg, cb, ca) = components(node.color)
         let plainAlpha = UInt8((min(max(alpha * ca, 0), 1) * 255).rounded())
         guard plainAlpha > 0 else { return nil }
         func channel(_ c: CGFloat) -> UInt16 { UInt16((min(max(c, 0), 1) * 255).rounded()) }
@@ -126,10 +157,20 @@ final class ArtCompositor {
     /// calibrated (0.16, 0.2, 0.42), multiplies like (0.21, 0.27, 0.48) (checked with `--render-check`).
     private func components(_ color: NSColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
         if let cached = lastColor, cached.0 === color { return cached.1 }
+        // The getter can hand back a new object for the same colour every time, so look it up
+        // by value too: converting colour spaces is the expensive part.
+        if let value = convertedColors[color] {
+            lastColor = (color, value)
+            return value
+        }
         let rgb = color.usingColorSpace(.sRGB) ?? color.usingColorSpace(.deviceRGB)
         var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
         rgb?.getRed(&r, green: &g, blue: &b, alpha: &a)
         let value = (r, g, b, a)
+        // A tint fading over 3 s passes through many colours; keep the cache small.
+        if convertedColors.count >= 64 { convertedColors.removeAll(keepingCapacity: true) }
+        convertedColors[color] = value
+        colorConversions += 1
         lastColor = (color, value)
         return value
     }

@@ -162,7 +162,8 @@ final class OverlayWindowController: NSObject {
         (townView as? AmbientRenderView).map {
             AmbientFrameCounts(ticks: $0.ticks, draws: $0.draws, updateSeconds: $0.updateSeconds,
                                signatureSeconds: $0.signatureSeconds, drawSeconds: $0.drawSeconds,
-                               drawSteps: $0.drawSteps)
+                               drawSteps: $0.drawSteps, signatureSteps: $0.signatureSteps,
+                               colorConversions: $0.colorConversions)
         }
     }
 
