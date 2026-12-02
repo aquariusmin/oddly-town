@@ -210,7 +210,7 @@ import Testing
         #expect(settled.lot == 1)
         #expect(settled.pieceName == "warehouse")
         #expect(settled.isSettled)
-        #expect(settled.text.contains("warehouse") && settled.text.contains("left of the middle"))
+        #expect(settled.text == "Being built left of the middle: a warehouse (Harbor, 80% of themed app time).")
         // A close race: the site is shown, the name isn't.
         state.levelKindSeconds = [.chat: 2 * hour, .work: 1.9 * hour]
         let open = try #require(engine.blockForecast(state))

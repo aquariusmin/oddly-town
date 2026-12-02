@@ -201,7 +201,8 @@ public struct BlockForecast: Equatable, Sendable {
     public var text: String {
         let percent = share.map { "\(Int(($0 * 100).rounded()))%" }
         if isSettled, let percent {
-            return "Being built \(place): a \(pieceName) (\(theme.displayName), \(percent) of themed app time)."
+            let article = "aeiou".contains(pieceName.prefix(1).lowercased()) ? "an" : "a"
+            return "Being built \(place): \(article) \(pieceName) (\(theme.displayName), \(percent) of themed app time)."
         }
         let lead = percent.map { "\(theme.displayName) leads with \($0)" } ?? "Countryside so far, no app type leads"
         if underConstruction {
