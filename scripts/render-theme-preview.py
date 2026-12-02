@@ -17,6 +17,9 @@ K = 0x3B2A33                           # outline (TownArt "k")
 GLASS, LIT = 0x9CCBE8, 0xFFD36E
 LIGHTS = []                            # (x, y, colour) drawn after the night tint
 STATE = {'horizon': BASE}              # raised by a sea backdrop so far skylines sit across the water
+HAZE, HAZE_K = 0xB9C6D6, 0.30          # ordinary blocks fade toward the far skyline; landmarks don't
+ORDINARY_TOP, LOW_TOP = 44, 34         # sky stays above these; LOW_TOP on the lots behind the two houses
+LOW_LOTS = {27, 92}
 
 # ---------- primitives (art pixels, y up) ----------
 def rgb(c): return (c >> 16, (c >> 8) & 255, c & 255, 255)
@@ -92,9 +95,9 @@ def hills(img, layers):
         for x in range(W):
             vline(img, x, BASE, int(mid + amp * math.sin(x * freq + phase)), c)
 
-def haze_skyline(img, count, seed=1, c=0xB9C6D6, win=0xD3DCE7):
-    """Far towers: no outline, pale, so the near row reads in front."""
-    base, x = STATE['horizon'], 0
+def haze_skyline(img, count, seed=1, c=0xCBD5E1, win=0xDCE3EC):
+    """Far towers: no outline, pale and low, so the near row reads in front and sky stays."""
+    base, x, count = STATE['horizon'], 0, min(count, 3)
     while x < W:
         w = 6 + hsh(seed + x) % 7
         h = 10 + (hsh(seed * 7 + x) % (6 + count * 4)) - (base - BASE) // 2
@@ -130,7 +133,11 @@ def water_tower(img, cx, y, legs=0):
 # --- Metropolis: documents, spreadsheets, slides, mail, work chat, meetings
 def city_tower(w, h0, dh, body, shade, style, seed):
     def draw(img, cx, tier):
-        h = h0 + dh * (tier - 1)
+        # what sits on the roof, so the whole tower stays under the lot's cap
+        extra = {'water': 8, 'antenna': 6}.get(style, 0)
+        if style == 'setback' and tier >= 3: extra = 7 + tier + (5 if tier >= 5 else 0)
+        cap = (LOW_TOP if cx in LOW_LOTS else ORDINARY_TOP) - BASE
+        h = max(10, min(h0 + dh * (tier - 1), cap - extra))
         x = cx - w // 2
         top = block(img, x, w, h, body, shade, roof=shade)
         windows(img, x + 2, w - 4, BASE + 3, top - 3, dy=3 if style == 'water' else 2, seed=seed * 11 + tier)
@@ -146,7 +153,7 @@ def city_tower(w, h0, dh, body, shade, style, seed):
 def deco_tower(img, cx, tier):
     """Landmark: art-deco tower with a stepped crown and a spire."""
     w, body, shade = 13, 0xC9CED6, 0x8C94A3
-    top = block(img, cx - w // 2, w, 24 + 2 * tier, body, shade)
+    top = block(img, cx - w // 2, w, 24 + 2 * min(tier, 4), body, shade)   # crown stays in frame
     windows(img, cx - w // 2 + 2, w - 4, BASE + 3, top - 2, dx=2, dy=2, seed=7)
     for ww in [11, 9, 7, 5, 3]:
         top = block(img, cx - ww // 2, ww, 3, body, shade, base=top - 1)
@@ -270,7 +277,7 @@ def palace(img, cx, tier):
     for i in range(x + 3, x + 21, 3): px(img, i, BASE + 13, 0x3D405B)
     fill(img, cx - 3, BASE, 6, 8, 0x5C2A22)
     for s in (-1, 1):                                  # searchlight beams (drawn by day as pale rays)
-        for d in range(0, 30):
+        for d in range(0, 5):                          # short rays: they stop inside the frame
             bx, by = cx + s * (6 + d // 2), top + 12 + d
             px(img, bx, by, 0xFFF6D8); light(bx, by, 0xFFF0B8)
 def studio_backdrop(img, tier):
@@ -460,6 +467,16 @@ HARBOR = dict(pieces=[warehouse(), crane, containers, warehouse(0xC2826A, 0xA066
               landmark=lighthouse,
               backdrop=lambda img, t: (sea(img), ship(img, 40, BASE + 10) if t >= 3 else None))
 
+def dock(img):
+    """Any Harbor block: water inlet, rowboat and jetty behind the village (ThemeArt.dock)."""
+    for y in range(16, 21): hline(img, 44, 63, y, 0x5DA9D6)
+    hline(img, 44, 63, 20, 0x8CC8E8); hline(img, 47, 49, 18, 0xBFE3F5); hline(img, 60, 62, 19, 0xBFE3F5)
+    fill(img, 54, 17, 9, 2, 0xB57D4C); hline(img, 54, 62, 19, 0x8A5A34)
+    for x in (54, 58, 62): vline(img, x, 15, 16, 0x8A5A34)
+    vline(img, 62, 19, 22, K); px(img, 62, 22, 0x8A5A34)
+    hline(img, 45, 51, 18, K); hline(img, 46, 50, 17, 0xD0644A); hline(img, 47, 49, 16, K)
+DOCK_PATH_X = 56                       # the side path's left edge; residents stand at its top (y 13)
+
 # --- Boardwalk: games and watching
 def big_top(img, cx, tier):
     fill(img, cx - 9, BASE, 19, 9, CREAM)
@@ -598,14 +615,32 @@ def town(blocks, night=False):
             if p[2] == 4:                                # landmark swaps into the centre lot
                 placed[0][0], p[0] = p[0], placed[0][0]
         for cx, t, k in sorted(placed, key=lambda p: p[2] == 4):   # landmarks drawn last
-            piece_for(t, k)(img, cx, counts[t])
+            if k == 4:
+                piece_for(t, k)(img, cx, counts[t]); continue
+            layer = Image.new('RGBA', img.size, (0, 0, 0, 0))       # ordinary: hazed (lights aren't)
+            piece_for(t, k)(layer, cx, counts[t])
+            p = layer.load()
+            for yy in range(layer.size[1]):
+                for xx in range(layer.size[0]):
+                    r, g, b, a = p[xx, yy]
+                    if a: p[xx, yy] = tuple(int(v * (1 - HAZE_K) + ((HAZE >> sh) & 255) * HAZE_K)
+                                            for v, sh in ((r, 16), (g, 8), (b, 0))) + (a,)
+            img.alpha_composite(layer)
+        if 'Harbor' in blocks: dock(img)
     def overlay(img):
+        if 'Harbor' in blocks:                          # the side path, over the ground
+            for y in range(8, 17):
+                for x in (DOCK_PATH_X, DOCK_PATH_X + 1):
+                    c = art.pal['P']
+                    if night: c = (int((c >> 16) * .5 + 41 * .5) << 16) | (int(((c >> 8) & 255) * .5 + 51 * .5) << 8) | int((c & 255) * .5 + 107 * .5)
+                    px(img, x, y, c)
         if night:
             for x, y, c in LIGHTS: px(img, x, y, c)
     return art.scene(True, False, night=night, backdrop=backdrop, overlay=overlay)
 
 def main():
     panels = [
+        ('Harbor - Level 4', ['Harbor'], False),
         ('Metropolis - Level 4', ['Metropolis'], False),
         ('Metropolis - Level 7', ['Metropolis'] * 4, False),
         ('Metropolis - Level 10', ['Metropolis'] * 7, False),
