@@ -627,7 +627,7 @@ final class AppController: NSObject {
             isDemo: demo != nil,
             season: snapshot.season,
             weather: snapshot.weather,
-            nextBlock: demo == nil ? engine.nextBlockForecast(state) : nil
+            nextBlock: demo == nil ? engine.blockForecast(state) : nil
         )
         let decor = demo?.decor ?? state.decor
         if model.decor != decor { model.decor = decor }

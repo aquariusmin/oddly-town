@@ -155,7 +155,12 @@ final class TownScene: SKScene {
         }
         if previous?.blocks != next.blocks || previous?.backdrops != next.backdrops
             || previous?.construction != next.construction {
-            applyThemes(next)
+            // Exactly one block more than before (a level-up): the newest, last in level order,
+            // settles into place. (A landmark moves the centre block; that one just moves.)
+            let appeared = animated ? previous.flatMap { old in
+                old.blocks.count + 1 == next.blocks.count ? next.blocks.last : nil
+            } : nil
+            applyThemes(next, appeared: appeared)
         }
         if next.season != season {
             applySeason(next.season)
@@ -667,7 +672,7 @@ final class TownScene: SKScene {
     // MARK: Theme blocks
 
     /// Sky (-50) < backdrops < blocks < construction < ground (-20) < the village.
-    private func applyThemes(_ next: TownSnapshot) {
+    private func applyThemes(_ next: TownSnapshot, appeared: PlacedBlock? = nil) {
         themeLayer.removeAllChildren()
         tintables.removeAll { $0.parent == nil }
         themeSeasonal.removeAll()
@@ -682,7 +687,9 @@ final class TownScene: SKScene {
         // Lot order, the landmark last so it stands in front.
         let ordered = next.blocks.filter { !$0.isLandmark } + next.blocks.filter(\.isLandmark)
         for (i, block) in ordered.enumerated() {
-            if let art = ThemeArt.block(block) { addThemeSprite(art, z: -32 + CGFloat(i) * 0.1) }
+            guard let art = ThemeArt.block(block) else { continue }
+            let node = addThemeSprite(art, z: -32 + CGFloat(i) * 0.1)
+            if block == appeared { showCompletion(node) }
         }
         if let lot = next.construction, let art = ThemeArt.construction(lot: lot) {
             addThemeSprite(art, z: -31)
@@ -701,7 +708,17 @@ final class TownScene: SKScene {
         }
     }
 
-    private func addThemeSprite(_ art: ThemeSprite, z: CGFloat) {
+    /// A finished block settles into place once, briefly; with Reduce Motion it's just there.
+    private func showCompletion(_ node: SKSpriteNode) {
+        guard !reducesMotion else { return }
+        let final = node.position
+        node.position.y = final.y - 3
+        node.alpha = 0
+        node.run(.group([.fadeIn(withDuration: 0.8), .moveTo(y: final.y, duration: 0.8)]))
+    }
+
+    @discardableResult
+    private func addThemeSprite(_ art: ThemeSprite, z: CGFloat) -> SKSpriteNode {
         let texture = { (season: Season) -> SKTexture in
             art.snows
                 ? TownArt.seasonal(art.name, art.rows, palette: art.palette, role: .structure, season: season)
@@ -717,6 +734,7 @@ final class TownScene: SKScene {
             glow.alpha = snapshot?.phase.lightsOn == true ? 1 : 0
             themeLights.append(glow)
         }
+        return node
     }
 
     private func glow(radius: Int, center: CGPoint, parent: SKNode) -> SKSpriteNode {

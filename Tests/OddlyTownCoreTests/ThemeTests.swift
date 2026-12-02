@@ -200,6 +200,49 @@ import Testing
         #expect(early.construction == nil)
     }
 
+    @Test func forecastSaysWhereAndWhat() throws {
+        // Level 4 with one Metropolis block, 23h of 15–30h: the site is up.
+        var state = TownState(growthSeconds: 23 * hour, kindSeconds: [.work: hour], blocks: [.metropolis])
+        state.levelKindSeconds = [.chat: 4 * hour, .work: hour]
+        state.levelGrowthSeconds = 8 * hour
+        let settled = try #require(engine.blockForecast(state))
+        #expect(settled.theme == .harbor)
+        #expect(settled.lot == 1)
+        #expect(settled.pieceName == "warehouse")
+        #expect(settled.isSettled)
+        #expect(settled.text.contains("warehouse") && settled.text.contains("left of the middle"))
+        // A close race: the site is shown, the name isn't.
+        state.levelKindSeconds = [.chat: 2 * hour, .work: 1.9 * hour]
+        let open = try #require(engine.blockForecast(state))
+        #expect(!open.isSettled)
+        #expect(open.text.hasPrefix("Building site left of the middle"))
+        // Before half way: just where it will go.
+        state.growthSeconds = 16 * hour
+        #expect(try #require(engine.blockForecast(state)).text.hasPrefix("Next building goes left of the middle"))
+    }
+
+    @Test func aLandmarkIsForecastInTheMiddle() {
+        let blocks: [TownTheme] = [.countryside, .harbor, .harbor, .harbor, .harbor]
+        let next = ThemePlanner.next(.harbor, after: blocks)
+        #expect(next?.lot == 0)
+        #expect(next?.pieceName == "lighthouse")
+        #expect(ThemePlanner.next(.metropolis, after: blocks)?.lot == 5)
+        #expect(ThemePlanner.pieceNames.count == TownTheme.allCases.count)
+        #expect(ThemePlanner.pieceNames.values.allSatisfy { $0.count == ThemePlanner.lotCenters.count })
+    }
+
+    @Test func theSiteStandsWhereTheForecastSays() {
+        // Four Harbor blocks: the fifth is the lighthouse, built in the middle.
+        var state = TownState(growthSeconds: 0, kindSeconds: [.chat: hour], blocks: [.harbor, .harbor, .harbor, .harbor])
+        state.growthSeconds = engine.rules.levelThresholds[5] + 1
+        let half = (engine.rules.levelThresholds[6] - engine.rules.levelThresholds[5]) * 0.6
+        state.growthSeconds += half
+        state.levelKindSeconds = [.chat: 3 * hour]
+        state.levelGrowthSeconds = 3 * hour
+        let snapshot = TownSnapshot.make(state: state, engine: engine, now: TestSupport.date(day: 1, hour: 12), calendar: calendar)
+        #expect(snapshot.construction == 0)
+    }
+
     // MARK: Saving
 
     @Test func themeFieldsRoundTripAndOldFilesLoad() throws {

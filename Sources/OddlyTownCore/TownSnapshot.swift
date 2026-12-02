@@ -61,23 +61,24 @@ public struct TownSnapshot: Equatable, Sendable {
                             seasons: SeasonSetting = .automatic) -> TownSnapshot {
         let level = engine.level(of: state)
         let season = seasons.season(at: now, calendar: calendar)
-        let building = engine.nextBlockForecast(state) != nil && engine.progress(of: state).fractionToNext >= 0.5
+        let forecast = engine.blockForecast(state)
         return make(level: level, features: engine.unlockedFeatures(of: state), decor: state.decor,
                     phase: DayPhase.at(now, calendar: calendar), lateNight: isLateNight(now, calendar: calendar),
                     season: season,
                     weather: WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed, calendar: calendar),
-                    blocks: state.blocks, underConstruction: building)
+                    blocks: state.blocks, underConstruction: forecast?.underConstruction == true,
+                    constructionLot: forecast?.lot)
     }
 
     public static func make(level: Int, features: Set<TownFeature>, decor: DecorLayout,
                             phase: DayPhase, lateNight: Bool, season: Season = .summer,
                             weather: Weather = .clear, blocks: [TownTheme] = [],
-                            underConstruction: Bool = false) -> TownSnapshot {
+                            underConstruction: Bool = false, constructionLot: Int? = nil) -> TownSnapshot {
         let layout = ThemePlanner.layout(blocks)
         return TownSnapshot(level: level, features: features.subtracting(decor.hiddenFeatures), phase: phase,
                             lateNight: lateNight, decor: decor.visibleItems(level: level), season: season, weather: weather,
                             blocks: layout, backdrops: ThemePlanner.backdrops(blocks),
-                            construction: underConstruction ? ThemePlanner.nextLot(after: layout) : nil)
+                            construction: underConstruction ? (constructionLot ?? ThemePlanner.nextLot(after: layout)) : nil)
     }
 
     public var residentCount: Int {
