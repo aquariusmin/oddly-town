@@ -3,6 +3,7 @@
 ## [Unreleased] — Capture Studio, Seasons, Weather, Journal
 
 ### Added
+- 비트맵 Ambient 렌더러(실험): 프레임을 재사용하는 IOSurface에 바로 써서 프레임마다 CGImage를 만들지 않습니다(`ODDLY_BITMAP_UPLOAD=image`로 이전 방식). 스프라이트 목록은 해시 대신 직접 비교하고, `--measure`에 `Draw steps`(compose/upload/overlay/commit) 줄을 추가했습니다.
 - **Capture Studio** (Developer → Capture Studio…): 홍보 영상 촬영 전용 창. Ambient Mode와 별개이고, Demo 상태만 씁니다(저장 안 됨).
   - 테두리·UI 없음, 창 위에서 포인터 숨김, 모든 조작은 단축키.
   - 정수 배율 2×/3×/4×(화면에 맞게 자동 선택)와 클로즈업 1–4×. 화면비 9:16·1:1·16:9.

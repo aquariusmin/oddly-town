@@ -188,7 +188,10 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 ODDLY_AMBIENT_RENDERER=timer "$APP" --measure 180                       # 타이머 렌더러
 ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180  # 타이머 렌더러 + 아트픽셀 맞춤
 ODDLY_AMBIENT_RENDERER=bitmap "$APP" --measure 180                      # 비트맵 렌더러
+ODDLY_AMBIENT_RENDERER=bitmap ODDLY_BITMAP_UPLOAD=image "$APP" --measure 180  # 비트맵, 프레임마다 CGImage(#19 방식)
 ```
+
+비트맵 렌더러는 `Draw steps` 줄도 남깁니다. 그린 프레임당 `compose`(CPU 합성), `upload`(IOSurface에 쓰기 또는 CGImage 만들기), `overlay`(말풍선 다시 그리기), `commit`(Core Animation에 넘기기) 시간입니다. 기본은 재사용하는 IOSurface 3장에 바로 쓰는 방식이고, `ODDLY_BITMAP_UPLOAD=image`는 #19의 프레임마다 CGImage를 만드는 방식입니다. 낮과 밤 장면을 각각 재 주세요. 밤에는 별과 반딧불 때문에 거의 매 틱 다시 그립니다.
 
 **비트맵 렌더러 그림 확인:** `"$APP" --render-check ~/Desktop/render-check`는 정해진 마을 6개(시간대·계절·날씨·레벨)를 SpriteKit과 비트맵 합성기로 각각 그려 픽셀 단위로 비교하고 종료합니다. 마을마다 PNG 한 장(위: SpriteKit, 가운데: 비트맵, 아래: 차이. 자홍 = 32 넘게 다름, 노랑 = 3–32)과 `summary.txt`를 씁니다. CI도 매번 실행해서 아티팩트의 `smoke/render-check/`에 남깁니다. 실제 화면에서는 투명 배경 위 합성, 색감, 말풍선 글자 위치를 SKView와 나란히 봐 주세요.
 
