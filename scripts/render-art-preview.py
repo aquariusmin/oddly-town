@@ -75,6 +75,7 @@ def draw(img, rs, left, base, p=pal, only=None, role=None):
             if ch in p:
                 x=int(left)+rx; y=H-1-(int(base)+h-1-ry)
                 if 0<=x<W and 0<=y<H: img.putpixel((x,y),(p[ch]>>16,(p[ch]>>8)&255,p[ch]&255,255))
+EASEL_LEFT = [49]                      # 44 when a theme spot shares the gap (render-theme-preview.py)
 def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
     # backdrop(img): drawn behind the ground and the village; overlay(img): after the night tint.
     img=Image.new('RGBA',(W,H),(0,0,0,0))
@@ -95,7 +96,7 @@ def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
         draw(img, rows('wellRows'),62,13,role='structure')
     if activity:
         draw(img,['PP']*6,108,8,role='ground'); draw(img, rows('workshopRows'),99,13,role='structure')
-        draw(img, rows('easelRows'),49,12); draw(img, rows('flowerBedRows'),46,9)
+        draw(img, rows('easelRows'),EASEL_LEFT[0],12); draw(img, rows('flowerBedRows'),46,9)
         teal=dict(pal); teal.update({'B':0x2F7F7A,'b':0x4FA89F})
         draw(img,['PP']*6,124,8,role='ground'); draw(img, rows('readingNookRows'),118,13,teal,role='structure')
         pole=['kk']+['MM']*23; draw(img,pole,2,13); draw(img,pole,136,13)

@@ -44,6 +44,18 @@ public struct TownSnapshot: Equatable, Sendable {
     /// behind the village and residents walk there. One per town, so the village stays quiet.
     public var outing: TownTheme?
 
+    /// The art garden's easel shares the gap left of the side path with the theme spot, so
+    /// the easel moves left and the spot's main piece moves right (`spotMovesForGarden`).
+    public var spotBesideGarden: Bool {
+        outing.map(Self.spotMovesForGarden) == true && features.contains(.artGarden)
+    }
+
+    /// The jetty's water spans the whole gap and the painted wall suits the easel in front,
+    /// so those two stay put; every other spot moves aside.
+    public static func spotMovesForGarden(_ theme: TownTheme) -> Bool {
+        theme != .harbor && theme != .artistHill
+    }
+
     public init(level: Int, features: Set<TownFeature>, phase: DayPhase, lateNight: Bool = false,
                 decor: [Int: DecorItem] = [:], season: Season = .summer, weather: Weather = .clear,
                 blocks: [PlacedBlock] = [], backdrops: [TownTheme] = [], construction: Int? = nil,

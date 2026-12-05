@@ -325,6 +325,17 @@ import Testing
         }
     }
 
+    @Test func theEaselStepsAsideForTheSpot() {
+        func town(_ blocks: [TownTheme], _ features: Set<TownFeature>) -> TownSnapshot {
+            TownSnapshot.make(level: 4, features: features, decor: DecorLayout(), phase: .day, lateNight: false, blocks: blocks)
+        }
+        #expect(town([.metropolis], [.artGarden]).spotBesideGarden)
+        #expect(!town([.metropolis], []).spotBesideGarden)
+        #expect(!town([], [.artGarden]).spotBesideGarden)               // no spot yet
+        #expect(!town([.harbor], [.artGarden]).spotBesideGarden)        // the jetty's water stays
+        #expect(!town([.artistHill], [.artGarden]).spotBesideGarden)    // easel in front of the mural
+    }
+
     @Test func kindOverridesDecode() throws {
         let json = Data(#"{"kindOverrides":{"com.example.a":"music","com.example.b":"nonsense"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: json)
