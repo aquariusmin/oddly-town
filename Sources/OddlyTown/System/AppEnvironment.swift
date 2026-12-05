@@ -10,8 +10,10 @@ import Foundation
 /// - `--measure [seconds]` times the app's own CPU and memory, then quits (`SelfMeasure`).
 /// - `ODDLY_AMBIENT_FPS=<0–60>` overrides Ambient Mode's frame rate; 0 keeps it paused.
 /// - `ODDLY_RENDER_STATS=1` shows SpriteKit's FPS, node, draw and quad counts (SKView renderer only).
-/// - `ODDLY_AMBIENT_RENDERER=timer|bitmap` draws Ambient with `AmbientRenderView` instead of
-///   SpriteKit's own loop (`AmbientRenderer`; experimental until measured on a real Mac).
+/// - `ODDLY_AMBIENT_RENDERER=skview|timer|bitmap` picks how Ambient draws (`AmbientRenderer`).
+///   The default is `bitmap` (measured on an M2: 0.93–0.95% CPU vs 3.21% for SKView, #14).
+///   Without the environment, `defaults write <bundle id> OTAmbientRenderer skview` switches
+///   back to SpriteKit's own loop if the bitmap renderer ever misbehaves on someone's Mac.
 /// - `ODDLY_AMBIENT_SNAP=1` rounds positions to whole art pixels when drawing (timer renderer only).
 /// - `ODDLY_BITMAP_UPLOAD=image` hands the bitmap renderer's frames to Core Animation as a new
 ///   `CGImage` each frame instead of writing them into reused IOSurfaces (for A/B measuring).
@@ -19,12 +21,22 @@ import Foundation
 ///   compositor, writes both and their difference as PNGs, prints a summary, and quits (`RenderCheck`).
 /// How Ambient Mode draws the town.
 enum AmbientRenderer: String {
-    /// SpriteKit's own render loop (`TownView`). The default.
+    /// SpriteKit's own render loop (`TownView`). The fallback.
     case skview
     /// `AmbientRenderView` + `MetalFrameOutput`: SpriteKit draws with Metal from a timer.
     case timer
     /// `AmbientRenderView` + `BitmapFrameOutput`: art composited on the CPU, no Metal drawing.
+    /// The default: it draws in whole art pixels, so movement steps one art pixel at a time.
     case bitmap
+
+    static let `default` = AmbientRenderer.bitmap
+
+    /// The environment wins, then the `OTAmbientRenderer` default, then `default`.
+    static func choose(environment: String?, userDefault: String?) -> AmbientRenderer {
+        environment.flatMap(AmbientRenderer.init(rawValue:))
+            ?? userDefault.flatMap(AmbientRenderer.init(rawValue:))
+            ?? .default
+    }
 }
 
 struct AppEnvironment {
@@ -58,7 +70,8 @@ struct AppEnvironment {
             ambientFramesPerSecond: fps,
             measureSeconds: parseMeasure(CommandLine.arguments),
             showsRenderStats: env["ODDLY_RENDER_STATS"] == "1",
-            ambientRenderer: AmbientRenderer(rawValue: env["ODDLY_AMBIENT_RENDERER"] ?? "") ?? .skview,
+            ambientRenderer: AmbientRenderer.choose(environment: env["ODDLY_AMBIENT_RENDERER"],
+                                                    userDefault: UserDefaults.standard.string(forKey: "OTAmbientRenderer")),
             ambientSnapsToArtPixels: env["ODDLY_AMBIENT_SNAP"] == "1"
         )
     }

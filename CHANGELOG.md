@@ -2,6 +2,9 @@
 
 ## [Unreleased] — Capture Studio, Seasons, Weather, Journal
 
+### Changed
+- **Ambient 기본 렌더러를 비트맵으로** 바꿨습니다. M2 실측 CPU 0.93–0.95%(SKView 3.21%). 움직임이 아트픽셀 단위로 바뀝니다. `defaults write <bundle id> OTAmbientRenderer skview`로 되돌릴 수 있습니다.
+
 ### Added
 - **테마마다 길 끝의 장소** (설계 G-2): 항구 선착장을 일반화했습니다. 앞서는 테마(블록이 가장 많은 테마) 하나의 장소가 샛길 끝에 생기고, 주민이 가끔 걸어가 머뭅니다. 11개 테마 모두 장소가 있습니다(버스 정류장, 책 노점, 닭장 …). Town Mode 문구, 일지 한 줄, Demo "Residents: Go to the Theme Spot". 항구 선착장은 이제 항구가 앞설 때만 보입니다. 테스트 총 148개.
 - **마을 테마 그리기**: 성장 규칙을 10레벨(`GrowthRules.themed`)로 바꾸고, Level 4–10 블록과 테마 배경을 마을 뒷줄에 그립니다(`ThemeArt`, `scripts/render-theme-preview.py`를 옮긴 것). 다음 레벨 진행률이 50%를 넘으면 공사장이 보입니다. 밤 불빛과 겨울 눈이 적용됩니다. Town Status에 다음 건물 예고, Developer → Demo에 Theme 메뉴, `--render-check`에 테마 마을 17개를 추가했습니다. 블록이 생기면 일지에 한 줄(테마별 첫 건물·이후·랜드마크 문구)을 남기고, 활동 기록을 지우면 그 줄도 지웁니다.
