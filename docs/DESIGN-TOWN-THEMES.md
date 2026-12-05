@@ -177,6 +177,7 @@ Level 10 테마 11개를 실기기에서 확인한 뒤 바꾼 점입니다. 기�
 - **자리:** 큰 소품은 나무와 샛길 사이(x 44–56)에, 작은 소품은 샛길 오른쪽(x 57–62, 우물 앞)에 둡니다. 뒷줄 블록과 겹치지 않아 Level 4에서도 따로 보입니다.
 - **장소:** 메트로폴리스 버스 정류장, Launch Town 모형 로켓 발사대, Artist Hill 벽화, Studio Lot 카메라와 감독 의자, Music Quarter 길거리 피아노, Castle Town 의뢰 게시판, Scholar Town 책 노점, Garden Town 텃밭, 항구 선착장, Boardwalk 아이스크림 수레, Countryside 닭장.
 - **주민:** 새벽부터 저녁까지 가끔 샛길을 올라가 잠시 머뭅니다(`ResidentActivity.onOuting`). Town Mode에는 장소에 맞는 문구가 나옵니다("Waiting for the bus", "Feeding the hens" …).
+- **입구와 마당 (2026-12-05 실기기 리뷰):** 한 장면만 보면 샛길과 소품의 관계가 약했습니다. 샛길은 큰길에서 나팔 모양으로 갈라지고(y 8–9), 주민이 서는 끝은 소품 앞의 작은 마당(y 13–15)이 됩니다(`TownArt.outingPathRows`). 잘 묻히던 두 곳에는 키 큰 요소를 더했습니다. 항구는 부두 끝 등불 기둥과 갈매기, Garden Town은 텃밭 위 콩 지지대 아치입니다.
 - **Art Garden과 함께:** Art Garden 이젤(x 49–55)이 같은 빈칸을 씁니다. 장소가 있으면 이젤은 x 44로 비키고, 장소의 큰 소품은 6px 오른쪽으로 옮기며 작은 소품은 뺍니다(`TownSnapshot.spotBesideGarden`). 항구 물가와 Artist Hill 벽화는 그대로 둡니다(벽화 앞 이젤은 어울립니다).
 - **일지:** 앞서는 테마가 바뀔 때 "A new path leads to a bus stop behind the houses." 같은 한 줄을 남깁니다. 앱 사용을 드러내므로 활동 기록을 지우면 함께 지웁니다.
 

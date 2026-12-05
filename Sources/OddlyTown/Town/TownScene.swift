@@ -713,11 +713,11 @@ final class TownScene: SKScene {
         // The leading theme's spot behind the village and a side path to it from the main path.
         if let outing = next.outing {
             if let art = ThemeArt.outing(outing, besideGarden: next.spotBesideGarden) { addThemeSprite(art, z: -30.5) }
-            let rows = Array(repeating: "PP", count: 9)
             let path = { (season: Season) in
-                TownArt.seasonal("outing-path", rows, palette: TownArt.palette, role: .ground, season: season)
+                TownArt.seasonal("outing-path", TownArt.outingPathRows, palette: TownArt.palette, role: .ground,
+                                 season: season)
             }
-            let node = sprite(path(season), left: CGFloat(ThemeArt.outingPathX), y: 8, z: -10, parent: themeLayer)
+            let node = sprite(path(season), left: TownArt.outingPathLeft, y: 8, z: -10, parent: themeLayer)
             node.color = currentTint.0
             node.colorBlendFactor = currentTint.1
             themeSeasonal.append { node.texture = path($0) }
