@@ -66,6 +66,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         sub.autoenablesItems = false
         let demo = controller.demo
         sub.addItem(item("Capture Studio…", #selector(openCapture), on: controller.isCaptureStudioOpen))
+        sub.addItem(item("Show Welcome…", #selector(showWelcome)))
         sub.addItem(item("Demo Mode (not saved)", #selector(toggleDemo), on: demo != nil))
 
         var items: [NSMenuItem] = []
@@ -158,6 +159,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         controller.isTownModeOpen ? controller.closeTownMode() : controller.openTownMode()
     }
     @objc private func showSettings() { controller.showSettingsWindow() }
+    @objc private func showWelcome() { controller.showWelcome() }
     /// Opens the page in the browser; the app itself still sends nothing anywhere.
     @objc private func openSupportPage() { NSWorkspace.shared.open(AppLinks.support) }
     @objc private func toggleVisible() { controller.toggleVisible() }

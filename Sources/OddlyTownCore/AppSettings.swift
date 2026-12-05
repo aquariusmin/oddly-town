@@ -49,6 +49,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Bundle ID → activity kind (town theme), takes priority over the built-in table.
     /// Added in 0.4 (no schema bump: missing → empty).
     public var kindOverrides: [String: ActivityKind] = [:]
+    /// The first-launch Welcome window was answered. Added in 0.3 (missing → false, so
+    /// people who installed an earlier beta see it once too).
+    public var welcomeSeen = false
 
     public init() {}
 
@@ -67,7 +70,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, windowWidth, corner, customOrigin, townVisible, animationsEnabled, clickThrough
         case floatAboveWindows, showOverFullScreenApps, activityTrackingEnabled, categoryOverrides, seasons
-        case kindOverrides
+        case kindOverrides, welcomeSeen
     }
 
     public init(from decoder: Decoder) throws {
@@ -92,6 +95,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         categoryOverrides = rawOverrides.compactMapValues(ActivityCategory.init(rawValue:))
         let rawKinds = (try? c.decodeIfPresent([String: String].self, forKey: .kindOverrides)) ?? [:]
         kindOverrides = rawKinds.compactMapValues(ActivityKind.init(rawValue:))
+        welcomeSeen = (try? c.decodeIfPresent(Bool.self, forKey: .welcomeSeen)) ?? d.welcomeSeen
         if corner == .custom && customOrigin == nil { corner = .bottomRight }
     }
 }

@@ -100,6 +100,8 @@ scripts/install-ci-build.sh        # main의 최신 CI 빌드를 /Applications�
 
 ### 로그인 시 열기 · 동작 줄이기 (Unreleased)
 `scripts/build-app.sh` 후 `.app`으로 실행합니다(`swift run`에서는 Open at Login이 비활성이어야 정상).
+- [ ] 처음 실행(또는 데이터 폴더를 지운 뒤): Welcome 창이 뜨고 두 항목이 체크돼 있음. 닫기 버튼이 없음. **Start the Town** → 창이 닫히고 Settings에서 활동 감지가 켜짐, 로그인 항목에 Oddly Town 추가(macOS 알림 한 번). 다시 실행하면 Welcome이 안 뜸
+- [ ] Welcome에서 두 체크를 모두 풀고 시작 → 활동 감지 꺼짐, 로그인 항목 없음. Developer → Show Welcome…으로 다시 볼 수 있음
 - [ ] Settings → Startup → Open at login 켬 → 시스템 설정 → 일반 → 로그인 항목에 Oddly Town이 보임 (승인이 필요하면 안내 창 → "Open Login Items"로 이동)
 - [ ] 로그아웃 → 로그인 후 마을이 자동으로 뜸
 - [ ] 시스템 설정에서 항목을 끄고 앱으로 돌아옴 → Settings 토글과 메뉴 체크가 꺼짐으로 바뀜

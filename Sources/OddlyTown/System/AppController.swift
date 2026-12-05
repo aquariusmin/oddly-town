@@ -213,6 +213,30 @@ final class AppController: NSObject {
         overlay.scene.setReduceMotion(on)
         townMode?.scene.setReduceMotion(on)
         overlay.requestRedraw()
+        if !model.settings.welcomeSeen && environment.measureSeconds == nil { showWelcome() }
+    }
+
+    // MARK: Welcome
+
+    /// First launch (and once for earlier-beta users): both opt-ins shown ticked; the
+    /// answer is applied only when the user presses Start.
+    func showWelcome() {
+        windows.show(id: "welcome", title: "Oddly Town", closable: false) {
+            WelcomeView { [weak self] tracking, openAtLogin in
+                self?.finishWelcome(tracking: tracking, openAtLogin: openAtLogin)
+            }
+        }
+    }
+
+    private func finishWelcome(tracking: Bool, openAtLogin: Bool) {
+        windows.close(id: "welcome")
+        var settings = model.settings
+        settings.welcomeSeen = true
+        // The Welcome itself is the consent, so no second "Turn On?" alert here.
+        settings.activityTrackingEnabled = tracking
+        model.settings = settings
+        refreshLoginItem()
+        if openAtLogin && model.loginItem != .on { setOpenAtLogin(true) }
     }
 
     // MARK: Open at Login

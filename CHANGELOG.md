@@ -6,6 +6,7 @@
 - **Ambient 기본 렌더러를 비트맵으로** 바꿨습니다. M2 실측 CPU 0.93–0.95%(SKView 3.21%). 움직임이 아트픽셀 단위로 바뀝니다. `defaults write <bundle id> OTAmbientRenderer skview`로 되돌릴 수 있습니다.
 
 ### Added
+- 첫 실행 Welcome 창: 활동 감지(마을 테마)와 로그인 시 자동 실행을 체크된 상태로 보여주고, 무엇을 저장하는지 설명합니다. **Start the Town**을 누를 때만 적용되며, 그 전에는 아무것도 기록하지 않습니다. 이전 베타 사용자에게도 한 번 보입니다(`AppSettings.welcomeSeen`). Developer 메뉴 → Show Welcome….
 - 후원 링크: 메뉴 막대 → **Support Oddly Town on Ko-fi…**(브라우저로 열기만 하고 앱은 여전히 아무것도 보내지 않습니다), README·설치 안내, 저장소 Sponsor 버튼(`.github/FUNDING.yml`). 소개 페이지 [abovemin.com/oddly-town](https://www.abovemin.com/oddly-town) 링크(README, 설치 안내, 릴리스 노트).
 - **첫 공개 베타 준비**: `v*` 태그를 올리면 Release 워크플로가 유니버설(arm64 + x86_64) 앱을 빌드해 GitHub Release에 zip으로 올립니다(ad-hoc 서명, 공증 없음). 설치 안내 [docs/INSTALL.md](docs/INSTALL.md)(영어·한국어). README 최신화, 버전 0.3.0.
 - **다음 건물 테마 고르기** (설계 G-4): Settings → Activity → Next buildings. 활동 추적 없이도 원하는 테마로 마을을 키울 수 있습니다. 이미 지은 블록과 일지는 그대로이고, 고른 블록은 활동 기록을 지워도 남습니다. 테스트 총 151개.
