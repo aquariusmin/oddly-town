@@ -84,6 +84,8 @@ final class TownScene: SKScene {
     /// Re-textures one seasonal sprite (ground, trees, houses, props). Nodes stay; only
     /// their textures change, once per season.
     private var seasonalSprites: [(Season) -> Void] = []
+    /// Front-strip props (`TownArt.seasonProps`) and the season each shows in.
+    private var seasonProps: [(node: SKSpriteNode, season: Season)] = []
     private(set) var season: Season = .summer
 
     /// Rain or snow: a few prebuilt particles that loop down the view. Reduce Motion hides
@@ -355,6 +357,13 @@ final class TownScene: SKScene {
         let flowerTexture = TownArt.tex("wildflowers", TownArt.wildflowerRows)
         sprite(flowerTexture, left: 6, y: 2, parent: flowers)
         sprite(flowerTexture, left: 62, y: 2, parent: flowers)
+
+        // Season props on the front strip: shown only in their season.
+        for prop in TownArt.seasonProps {
+            let node = sprite(TownArt.tex(prop.name, prop.rows), left: prop.left, y: 2)
+            node.isHidden = prop.season != season
+            seasonProps.append((node, prop.season))
+        }
 
         let lamp = featureNode(.lamppost)
         sprite(TownArt.tex("lamppost", TownArt.lamppostRows), left: 95, y: 13, parent: lamp)
@@ -667,6 +676,7 @@ final class TownScene: SKScene {
 
     private func applySeason(_ next: Season) {
         season = next
+        for (node, shownIn) in seasonProps { node.isHidden = shownIn != next }
         for retexture in seasonalSprites { retexture(next) }
         for retexture in themeSeasonal { retexture(next) }
     }

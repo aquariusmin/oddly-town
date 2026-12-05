@@ -25,6 +25,8 @@ def snow_capped(rs):
         while n<2 and op(x,y) and g[y][x] not in 'ky': g[y][x]='*'; y+=1; n+=1
     return [''.join(r) for r in g]
 SEASON='summer'
+SEASON_PROPS = [('springTulipRows', 39, 'spring'), ('springTulipSmallRows', 134, 'spring'),
+                ('summerSunflowerRows', 40, 'summer'), ('summerDaisyRows', 134, 'summer')]
 def seasonal(rs, p, role):
     # Mirrors TownArt.seasonal: summer = base art; winter adds snow except on the ground.
     if SEASON=='summer' or role is None: return rs, p
@@ -117,6 +119,8 @@ def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
     # Default decorations: bench in spot 1, flower box in spot 3.
     draw(img,["MMMMMMMM", "mmmmmmmm", "M......M", "M......M"],30,2)
     draw(img,[".p.Y.v.", "pgYgvgp", "MMMMMMM", ".M...M."],88,2)
+    for name, left, season in SEASON_PROPS:                # TownArt.seasonProps
+        if season == SEASON: draw(img, rows(name), left, 2)
     res={'n':0x4A3326,'h':0xF1C7A0,'s':0xE07A5F,'k':0x3D405B,'e':0x2A1F26,'o':0x2A1F26}
     top=["..nnn..", ".nnheh.", "..hhh..", ".sssss.", ".hsssh.", "..sss.."]
     draw(img, outlined(top+["..k.k..",".k...k."]), 39, 6, res)
