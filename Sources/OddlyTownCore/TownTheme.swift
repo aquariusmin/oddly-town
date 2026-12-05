@@ -214,19 +214,23 @@ public struct BlockForecast: Equatable, Sendable {
     public var pieceName: String
     /// The building site is up (the level is half way).
     public var underConstruction: Bool
+    /// The player picked the theme (`TownState.chosenTheme`), so it can't change with app use.
+    public var chosen: Bool
 
     /// From this share of themed time on, a lead counts as settled once the site is up.
     public static let settledShare = 0.6
 
     /// The site is up and one theme clearly leads, so the name can be shown.
-    public var isSettled: Bool { underConstruction && (share ?? 0) >= Self.settledShare }
+    public var isSettled: Bool { underConstruction && (chosen || (share ?? 0) >= Self.settledShare) }
 
-    public init(theme: TownTheme, share: Double?, lot: Int, pieceName: String, underConstruction: Bool) {
+    public init(theme: TownTheme, share: Double?, lot: Int, pieceName: String, underConstruction: Bool,
+                chosen: Bool = false) {
         self.theme = theme
         self.share = share
         self.lot = lot
         self.pieceName = pieceName
         self.underConstruction = underConstruction
+        self.chosen = chosen
     }
 
     /// Where the lot is, from the village's point of view.
@@ -234,9 +238,13 @@ public struct BlockForecast: Equatable, Sendable {
 
     /// One line for Town Status.
     public var text: String {
+        let article = "aeiou".contains(pieceName.prefix(1).lowercased()) ? "an" : "a"
+        if chosen {
+            let what = "\(article) \(pieceName) (\(theme.displayName), your choice)"
+            return underConstruction ? "Being built \(place): \(what)." : "Next building goes \(place): \(what)."
+        }
         let percent = share.map { "\(Int(($0 * 100).rounded()))%" }
         if isSettled, let percent {
-            let article = "aeiou".contains(pieceName.prefix(1).lowercased()) ? "an" : "a"
             return "Being built \(place): \(article) \(pieceName) (\(theme.displayName), \(percent) of themed app time)."
         }
         let lead = percent.map { "\(theme.displayName) leads with \($0)" } ?? "Countryside so far, no app type leads"

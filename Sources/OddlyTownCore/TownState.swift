@@ -29,6 +29,12 @@ public struct TownState: Codable, Equatable, Sendable {
     /// Back-row block themes, one per level from `ThemePlanner.firstBlockLevel`, in level order.
     /// Once decided a block never changes.
     public var blocks: [TownTheme]
+    /// The theme the player picked for the next blocks (Settings → Next buildings); nil =
+    /// from app use (Countryside without activity tracking). Blocks already built stay.
+    public var chosenTheme: TownTheme?
+    /// Indexes into `blocks` that came from `chosenTheme`, not from app use, so erasing
+    /// activity history keeps them.
+    public var chosenBlocks: Set<Int>
 
     public init(
         createdAt: Date = Date(),
@@ -40,7 +46,9 @@ public struct TownState: Codable, Equatable, Sendable {
         kindSeconds: [ActivityKind: TimeInterval] = [:],
         levelKindSeconds: [ActivityKind: TimeInterval] = [:],
         levelGrowthSeconds: TimeInterval = 0,
-        blocks: [TownTheme] = []
+        blocks: [TownTheme] = [],
+        chosenTheme: TownTheme? = nil,
+        chosenBlocks: Set<Int> = []
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.createdAt = createdAt
@@ -53,6 +61,8 @@ public struct TownState: Codable, Equatable, Sendable {
         self.levelKindSeconds = levelKindSeconds
         self.levelGrowthSeconds = levelGrowthSeconds
         self.blocks = blocks
+        self.chosenTheme = chosenTheme
+        self.chosenBlocks = chosenBlocks
     }
 
     public func activitySeconds(for category: ActivityCategory) -> TimeInterval {
@@ -61,7 +71,7 @@ public struct TownState: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, createdAt, growthSeconds, activitySeconds, capDay, growthSecondsOnCapDay, decor
-        case kindSeconds, levelKindSeconds, levelGrowthSeconds, blocks
+        case kindSeconds, levelKindSeconds, levelGrowthSeconds, blocks, chosenTheme, chosenBlocks
     }
 
     public init(from decoder: Decoder) throws {
@@ -86,6 +96,10 @@ public struct TownState: Codable, Equatable, Sendable {
         // Unknown theme names (a newer version's) become Countryside so block positions hold.
         let rawBlocks = (try? c.decodeIfPresent([String].self, forKey: .blocks)) ?? []
         blocks = rawBlocks.map { TownTheme(rawValue: $0) ?? .countryside }
+        chosenTheme = (try? c.decodeIfPresent(String.self, forKey: .chosenTheme)).flatMap { $0 }
+            .flatMap(TownTheme.init(rawValue:))
+        let rawChosen = (try? c.decodeIfPresent([Int].self, forKey: .chosenBlocks)) ?? []
+        chosenBlocks = Set(rawChosen.filter { rawBlocks.indices.contains($0) })
     }
 
     /// As `[String: Double]` so an unknown kind doesn't discard the rest.
@@ -100,12 +114,13 @@ public struct TownState: Codable, Equatable, Sendable {
 
     /// Activity history erased (Settings → Erase activity history): times go, and blocks
     /// keep their places but lose their themes, so the town can't hint at past app use.
+    /// Blocks the player picked (`chosenBlocks`) keep theirs: they say nothing about app use.
     public func forgettingActivity() -> TownState {
         var next = self
         next.activitySeconds = [:]
         next.kindSeconds = [:]
         next.levelKindSeconds = [:]
-        next.blocks = blocks.map { _ in .countryside }
+        next.blocks = blocks.enumerated().map { chosenBlocks.contains($0.offset) ? $0.element : .countryside }
         return next
     }
 

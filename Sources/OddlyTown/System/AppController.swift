@@ -113,6 +113,7 @@ final class AppController: NSObject {
         model.onResetTown = { [weak self] in self?.confirmResetTown() }
         model.onResetPosition = { [weak self] in self?.resetWindowPosition() }
         model.onPlaceDecor = { [weak self] slot, item in self?.placeDecor(item, inSlot: slot) }
+        model.onChooseTheme = { [weak self] theme in self?.chooseTheme(theme) }
         model.onSetFeatureHidden = { [weak self] feature, hidden in self?.setFeature(feature, hidden: hidden) }
         model.onCloseTownMode = { [weak self] in self?.closeTownMode() }
         model.onSetOpenAtLogin = { [weak self] on in self?.setOpenAtLogin(on) }
@@ -432,6 +433,14 @@ final class AppController: NSObject {
         }
     }
 
+    /// Settings → Next buildings. Only blocks still to come change; Demo towns are left alone.
+    private func chooseTheme(_ theme: TownTheme?) {
+        guard state.chosenTheme != theme else { return }
+        state.chosenTheme = theme
+        saveState()
+        refresh()
+    }
+
     private func placeDecor(_ item: DecorItem?, inSlot slot: Int) {
         if demo != nil {
             demo?.decor.place(item, inSlot: slot)
@@ -533,7 +542,7 @@ final class AppController: NSObject {
 
     private func confirmResetActivity() {
         guard confirm("Erase activity history?",
-                      "All saved category times are deleted. Buildings that came from activity will disappear and the buildings behind town turn to farmland, along with their journal lines; time-based growth is kept.",
+                      "All saved category times are deleted. Buildings that came from activity will disappear and the buildings behind town turn to farmland (except ones you picked under Next buildings), along with their journal lines; time-based growth is kept.",
                       action: "Erase") else { return }
         state = state.forgettingActivity()
         // Buildings that came from activity leave the journal too, so it can't hint at app use.
@@ -631,6 +640,7 @@ final class AppController: NSObject {
         )
         let decor = demo?.decor ?? state.decor
         if model.decor != decor { model.decor = decor }
+        if model.chosenTheme != state.chosenTheme { model.chosenTheme = state.chosenTheme }
     }
 
     private func saveState() {

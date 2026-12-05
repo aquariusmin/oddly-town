@@ -189,6 +189,15 @@ Level 10 테마 11개를 실기기에서 확인한 뒤 바꾼 점입니다. 기�
 - 가운데 두 로트(48 | 70) 사이 x 59는 샛길 끝 장소와 겹치므로 우물 뒤 x 66으로 옮깁니다.
 - 같은 테마끼리는 나무를 두지 않습니다. 한 테마 마을은 그대로입니다.
 
+### G-4. 다음 건물 테마 직접 고르기 (2026-12-05)
+
+활동 추적은 켜야만 동작하므로, 끈 사용자의 마을은 전부 Countryside가 됩니다. 실기기 리뷰 제안대로 Countryside를 기본으로 두고, Settings → Activity → **Next buildings**에서 테마를 고르면 다음 블록부터 그 테마로 짓습니다(`TownState.chosenTheme`). 추적이 켜져 있어도 고른 테마가 앞섭니다. "From the apps I use"로 되돌릴 수 있습니다.
+
+- 이미 지은 블록과 일지는 그대로입니다.
+- 고른 블록은 `chosenBlocks`에 남겨, 활동 기록을 지워도 Countryside로 바뀌지 않습니다(앱 사용을 드러내지 않으므로).
+- Town Status: "Next building goes …: a lab (Launch Town, your choice)."
+- 마을 초기화(Reset Town)는 선택도 지웁니다.
+
 ## I. 단계
 
 1. **Core:** `ActivityKind`, 분류표, `TownTheme`, `ThemePlanner`, 상태 필드, 레벨 기준, 기존 사용자 이전, 테스트. 앱 화면은 바뀌지 않습니다.
