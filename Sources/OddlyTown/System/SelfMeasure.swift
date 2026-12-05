@@ -85,12 +85,25 @@ final class SelfMeasure: NSObject {
                                 perCall(end.updateSeconds - start.updateSeconds, ticks),
                                 perCall(end.signatureSeconds - start.signatureSeconds, ticks),
                                 perCall(end.drawSeconds - start.drawSeconds, draws)), at: 4)
-            if !end.drawSteps.isEmpty {
-                let steps = end.drawSteps.map { step in
-                    let before = start.drawSteps.first { $0.name == step.name }?.seconds ?? 0
-                    return String(format: "%@ %.3f", step.name, perCall(step.seconds - before, draws))
+            func steps(_ end: [(name: String, seconds: Double)], _ start: [(name: String, seconds: Double)],
+                       per count: Int) -> String {
+                end.map { step in
+                    let before = start.first { $0.name == step.name }?.seconds ?? 0
+                    return String(format: "%@ %.3f", step.name, perCall(step.seconds - before, count))
+                }.joined(separator: "  ")
+            }
+            var at = 5
+            if !end.signatureSteps.isEmpty {
+                var line = "Sign. steps    " + steps(end.signatureSteps, start.signatureSteps, per: ticks) + " ms/tick"
+                if let after = end.colorConversions, let before = start.colorConversions {
+                    line += String(format: "  · %.2f colour conversions/tick",
+                                   ticks > 0 ? Double(after - before) / Double(ticks) : 0)
                 }
-                lines.insert("Draw steps     " + steps.joined(separator: "  ") + " ms/frame", at: 5)
+                lines.insert(line, at: at)
+                at += 1
+            }
+            if !end.drawSteps.isEmpty {
+                lines.insert("Draw steps     " + steps(end.drawSteps, start.drawSteps, per: draws) + " ms/frame", at: at)
             }
         }
         let report = lines.joined(separator: "\n") + "\n"

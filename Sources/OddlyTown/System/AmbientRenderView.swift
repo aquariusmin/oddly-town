@@ -51,6 +51,10 @@ struct AmbientFrameCounts {
     var drawSeconds: Double
     /// Main-thread seconds inside `draw()` by step, when the output times them (bitmap).
     var drawSteps: [(name: String, seconds: Double)] = []
+    /// The same for `signature()`.
+    var signatureSteps: [(name: String, seconds: Double)] = []
+    /// Colour-space conversions (bitmap), nil if not counted.
+    var colorConversions: Int?
 }
 
 /// What `OverlayWindowController` needs from the view that shows the Ambient town.
@@ -86,10 +90,16 @@ protocol AmbientFrameOutput: AnyObject {
     func endTick()
     /// Seconds spent in each step of `draw()` since launch, for `--measure`; empty if not timed.
     var drawSteps: [(name: String, seconds: Double)] { get }
+    /// The same for `signature()`.
+    var signatureSteps: [(name: String, seconds: Double)] { get }
+    /// Colour-space conversions since launch, nil if not counted.
+    var colorConversions: Int? { get }
 }
 
 extension AmbientFrameOutput {
     var drawSteps: [(name: String, seconds: Double)] { [] }
+    var signatureSteps: [(name: String, seconds: Double)] { [] }
+    var colorConversions: Int? { nil }
 }
 
 /// Ambient view that runs the scene from a plain timer, so nothing wakes between frames
@@ -119,6 +129,8 @@ final class AmbientRenderView: NSView, AmbientTownView {
     private(set) var drawSeconds = 0.0
     /// `drawSeconds` split by step, when the output times them.
     var drawSteps: [(name: String, seconds: Double)] { output.drawSteps }
+    var signatureSteps: [(name: String, seconds: Double)] { output.signatureSteps }
+    var colorConversions: Int? { output.colorConversions }
 
     var isPaused = true {
         didSet {
