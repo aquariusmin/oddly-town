@@ -69,7 +69,7 @@ jobs:
             grep -q '^CPU  *avg' "$out"
             # The timer and bitmap renderers must actually tick and draw.
             case $name in timer*|bitmap*) { grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out"; } || exit 1 ;; esac
-            case $name in bitmap*) grep -q '^Draw steps' "$out" || exit 1 ;; esac
+            case $name in bitmap*) grep -q '^Draw steps' "$out" && grep -q '^Sign. steps' "$out" || exit 1 ;; esac
           }
           run skview ODDLY_AMBIENT_RENDERER=skview
           run timer ODDLY_AMBIENT_RENDERER=timer
