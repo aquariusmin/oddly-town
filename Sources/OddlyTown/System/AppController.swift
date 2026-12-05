@@ -414,7 +414,7 @@ final class AppController: NSObject {
         switch selection {
         case .resident(let index):
             let look = TownArt.residentLooks[index]
-            let doing = townMode?.scene.residentActivity(index)?.displayName ?? "At home"
+            let doing = townMode?.scene.residentActivity(index)?.displayName(outing: lastSnapshot?.outing) ?? "At home"
             let home = TownLife.home(forResident: index) == .cottage ? "Lives in the red cottage." : "Lives in the blue house."
             return SelectionInfo(title: look.name, detail: "\(doing). \(home)")
         case .feature(let feature):
@@ -538,7 +538,7 @@ final class AppController: NSObject {
         state = state.forgettingActivity()
         // Buildings that came from activity leave the journal too, so it can't hint at app use.
         let activityKeys = Set(engine.rules.activityUnlocks.map { JournalMoment.arrived($0.feature).key })
-        journal.removeEntries { activityKeys.contains($0.key) || $0.key.hasPrefix("block:") }
+        journal.removeEntries { activityKeys.contains($0.key) || $0.key.hasPrefix("block:") || $0.key.hasPrefix("outing:") }
         saveJournal()
         publishJournal()
         accumulator = ActivityAccumulator()

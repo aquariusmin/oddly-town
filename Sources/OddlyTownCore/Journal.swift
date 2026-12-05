@@ -20,6 +20,8 @@ public enum JournalMoment: Equatable, Sendable {
     case chat(Int, Int)
     /// A back-row block went up: the theme's `nth` block (0 = first, 4 = its landmark).
     case built(TownTheme, nth: Int)
+    /// A theme took the lead, so a side path now leads to its spot (`TownTheme.outing`).
+    case outing(TownTheme)
 
     /// Same key twice in one day is written once.
     public var key: String {
@@ -31,13 +33,14 @@ public enum JournalMoment: Equatable, Sendable {
         case .shower(let weather, let first): return first ? "first-snow" : "weather:\(weather.rawValue)"
         case .chat(let a, let b): return "chat:\(min(a, b))-\(max(a, b))"
         case .built(let theme, let nth): return "block:\(theme.rawValue):\(nth)"
+        case .outing(let theme): return "outing:\(theme.rawValue)"
         }
     }
 
     /// Milestones are always written; everyday moments share a daily limit.
     public var isMilestone: Bool {
         switch self {
-        case .levelUp, .arrived, .seasonBegan, .built: return true
+        case .levelUp, .arrived, .seasonBegan, .built, .outing: return true
         case .shower(_, let first): return first
         case .event, .chat: return false
         }
@@ -91,6 +94,8 @@ public enum JournalMoment: Equatable, Sendable {
         case .built(let theme, let nth):
             let lines = Self.blockLines[theme] ?? ("A new building went up behind town.", "The town grew behind the houses.", "")
             return nth == 0 ? lines.first : (nth == ThemePlanner.landmarkIndex && !lines.landmark.isEmpty ? lines.landmark : lines.later)
+        case .outing(let theme):
+            return "A new path leads to \(theme.outing.place) behind the houses."
         case .chat(let a, let b):
             let (first, second) = a < b ? (a, b) : (b, a)
             return pick(["\(name(first)) and \(name(second)) had a chat in the square.",
@@ -118,7 +123,7 @@ extension JournalMoment {
         .scholarTown: ("A brick hall opened behind town.", "The college grew.",
                        "The college clock tower struck its first hour."),
         .gardenTown: ("A greenhouse went up behind town.", "The gardens spread.", "A glass dome full of trees opened."),
-        .harbor: ("A warehouse went up by the water, and a new path leads to a little jetty.", "The harbour grew busier.",
+        .harbor: ("A warehouse went up by the water.", "The harbour grew busier.",
                   "The lighthouse lit up for the first time."),
         .boardwalk: ("A striped tent went up by the beach.", "The boardwalk grew.",
                      "A Ferris wheel now turns over the boardwalk."),
@@ -291,6 +296,11 @@ public struct JournalWatcher: Sendable {
         if let oldBlocks, blocks.count > oldBlocks.count {
             for i in oldBlocks.count..<blocks.count {
                 moments.append(.built(blocks[i], nth: blocks[..<i].filter { $0 == blocks[i] }.count))
+            }
+            let shown = ThemePlanner.lotCenters.count
+            let lead = ThemePlanner.leadingTheme(Array(blocks.prefix(shown)))
+            if let lead, lead != ThemePlanner.leadingTheme(Array(oldBlocks.prefix(shown))) {
+                moments.append(.outing(lead))
             }
         }
         if weather.isWet && weather != oldWeather {
