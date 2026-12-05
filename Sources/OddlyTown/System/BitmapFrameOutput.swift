@@ -1,4 +1,5 @@
 import AppKit
+import IOSurface
 import SpriteKit
 
 /// Ambient output that never draws with Metal (`ODDLY_AMBIENT_RENDERER=bitmap`).
@@ -8,10 +9,22 @@ import SpriteKit
 /// The rest of the scene (the status bubble and the corner tag: shapes and labels) is drawn
 /// with Core Graphics at device resolution into a second layer, only when it changes.
 ///
-/// The hash is the list of sprites as they'll be drawn, in whole art pixels, so motion
-/// slower than an art pixel per tick doesn't cause a redraw.
+/// The art changes only when the list of sprites as they'll be drawn (whole art pixels)
+/// changes, so motion slower than an art pixel per tick doesn't cause a redraw.
+///
+/// Frames reach Core Animation through a few reused IOSurfaces: the composited pixels are
+/// written straight into one that the window server isn't showing, and that surface becomes
+/// the layer's contents. No image is created, copied or colour-converted per frame.
+/// `ODDLY_BITMAP_UPLOAD=image` uses a new `CGImage` per frame instead (the first version).
 @MainActor
 final class BitmapFrameOutput: AmbientFrameOutput {
+    enum Upload: String {
+        case surface, image
+        static var current: Upload {
+            Upload(rawValue: ProcessInfo.processInfo.environment["ODDLY_BITMAP_UPLOAD"] ?? "") ?? .surface
+        }
+    }
+
     let layer = CALayer()
     private let artLayer = CALayer()
     private let overlayLayer = CALayer()
@@ -25,9 +38,20 @@ final class BitmapFrameOutput: AmbientFrameOutput {
     private var fit = (k: CGFloat(1), dx: CGFloat(0), dy: CGFloat(0))
     private var layoutKey: [CGFloat] = []
 
+    private let upload = Upload.current
+    private var surfaces: [IOSurface] = []
+    private var shownSurface: Int?
+
     private var sprites: [ArtCompositor.Sprite] = []
+    /// Bumped whenever `sprites` changes; stands in for a hash of them.
     private var artHash = 0, overlayHash = 0
     private var drawnArtHash: Int?, drawnOverlayHash: Int?
+
+    private static let stepNames = ["compose", "upload", "overlay", "commit"]
+    private var stepSeconds = [Double](repeating: 0, count: BitmapFrameOutput.stepNames.count)
+    var drawSteps: [(name: String, seconds: Double)] {
+        Array(zip(Self.stepNames, stepSeconds)).map { (name: $0.0, seconds: $0.1) }
+    }
 
     init(scene: SKScene, artRoot: SKNode, artSize: CGSize) {
         self.scene = scene
@@ -54,10 +78,11 @@ final class BitmapFrameOutput: AmbientFrameOutput {
 
     func signature() -> Int {
         updateLayoutIfNeeded()
-        sprites = compositor.sprites(under: artRoot)
-        var art = Hasher()
-        art.combine(sprites)
-        artHash = art.finalize()
+        let collected = compositor.sprites(under: artRoot)
+        if collected != sprites {
+            sprites = collected
+            artHash &+= 1
+        }
         overlayHash = overlaySignature()
         var hasher = Hasher()
         hasher.combine(artHash)
@@ -67,18 +92,59 @@ final class BitmapFrameOutput: AmbientFrameOutput {
     }
 
     func draw() -> Bool {
+        var last = CACurrentMediaTime()
+        func lap(_ step: Int) {
+            let now = CACurrentMediaTime()
+            stepSeconds[step] += now - last
+            last = now
+        }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if artHash != drawnArtHash {
-            artLayer.contents = compositor.compose(sprites)
+            compositor.composePixels(sprites)
+            lap(0)
+            if upload == .surface, let surface = nextSurface() {
+                artLayer.contents = surface
+            } else {
+                shownSurface = nil
+                artLayer.contents = compositor.makeImage()
+            }
             drawnArtHash = artHash
+            lap(1)
         }
         if overlayHash != drawnOverlayHash {
             overlayLayer.contents = drawOverlay()
             drawnOverlayHash = overlayHash
+            lap(2)
         }
         CATransaction.commit()
+        lap(3)
         return true
+    }
+
+    // MARK: IOSurfaces
+
+    /// Writes the composited pixels into a surface the window server isn't using, or nil if
+    /// none is free (the caller falls back to an image for that frame).
+    private func nextSurface() -> IOSurface? {
+        if surfaces.isEmpty {
+            let properties: [IOSurfacePropertyKey: Any] = [
+                .width: compositor.width, .height: compositor.height, .bytesPerElement: 4,
+                .pixelFormat: UInt32(0x4247_5241), // 'BGRA', premultiplied
+            ]
+            surfaces = (0..<3).compactMap { _ in IOSurface(properties: properties) }
+        }
+        let count = surfaces.count
+        let first = ((shownSurface ?? -1) + 1) % max(1, count)
+        // Never the one on screen now: setting the same object again wouldn't refresh it.
+        guard let index = (0..<count).map({ (first + $0) % count })
+            .first(where: { $0 != shownSurface && !surfaces[$0].isInUse }) else { return nil }
+        let surface = surfaces[index]
+        _ = surface.lock(options: [], seed: nil)
+        compositor.copyPixels(into: surface.baseAddress, bytesPerRow: surface.bytesPerRow, swapsRedBlue: true)
+        _ = surface.unlock(options: [], seed: nil)
+        shownSurface = index
+        return surface
     }
 
     func endTick() {}

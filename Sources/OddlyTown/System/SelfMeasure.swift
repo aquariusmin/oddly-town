@@ -85,6 +85,13 @@ final class SelfMeasure: NSObject {
                                 perCall(end.updateSeconds - start.updateSeconds, ticks),
                                 perCall(end.signatureSeconds - start.signatureSeconds, ticks),
                                 perCall(end.drawSeconds - start.drawSeconds, draws)), at: 4)
+            if !end.drawSteps.isEmpty {
+                let steps = end.drawSteps.map { step in
+                    let before = start.drawSteps.first { $0.name == step.name }?.seconds ?? 0
+                    return String(format: "%@ %.3f", step.name, perCall(step.seconds - before, draws))
+                }
+                lines.insert("Draw steps     " + steps.joined(separator: "  ") + " ms/frame", at: 5)
+            }
         }
         let report = lines.joined(separator: "\n") + "\n"
         print(report, terminator: "")
