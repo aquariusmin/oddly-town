@@ -79,7 +79,12 @@ public struct GrowthEngine: Sendable {
             growth = state.growthSeconds
         }
         while next.blocks.count < wanted {
-            next.blocks.append(ThemePlanner.theme(window: window, growth: growth, previous: next.blocks.last))
+            if let chosen = state.chosenTheme {
+                next.chosenBlocks.insert(next.blocks.count)
+                next.blocks.append(chosen)
+            } else {
+                next.blocks.append(ThemePlanner.theme(window: window, growth: growth, previous: next.blocks.last))
+            }
         }
         next.levelKindSeconds = [:]
         next.levelGrowthSeconds = 0
@@ -91,6 +96,7 @@ public struct GrowthEngine: Sendable {
     public func nextBlockForecast(_ state: TownState) -> (theme: TownTheme, share: Double?)? {
         let level = level(of: state)
         guard level < rules.maxLevel, blockCount(forLevel: level + 1) > state.blocks.count else { return nil }
+        if let chosen = state.chosenTheme { return (chosen, nil) }
         let lead = ThemePlanner.lead(window: state.levelKindSeconds, growth: state.levelGrowthSeconds,
                                      previous: state.blocks.last)
         return (lead?.theme ?? .countryside, lead?.share)
@@ -102,7 +108,8 @@ public struct GrowthEngine: Sendable {
         guard let next = nextBlockForecast(state),
               let spot = ThemePlanner.next(next.theme, after: state.blocks) else { return nil }
         return BlockForecast(theme: next.theme, share: next.share, lot: spot.lot, pieceName: spot.pieceName,
-                             underConstruction: progress(of: state).fractionToNext >= 0.5)
+                             underConstruction: progress(of: state).fractionToNext >= 0.5,
+                             chosen: state.chosenTheme != nil)
     }
 
     public func level(of state: TownState) -> Int {

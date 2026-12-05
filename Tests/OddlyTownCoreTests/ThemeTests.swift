@@ -336,6 +336,31 @@ import Testing
         #expect(!town([.artistHill], [.artGarden]).spotBesideGarden)    // easel in front of the mural
     }
 
+    @Test func aChosenThemeBuildsTheNextBlocks() throws {
+        let engine = GrowthEngine(rules: .themed)
+        let level4 = engine.rules.levelThresholds[ThemePlanner.firstBlockLevel - 2]
+        let level5 = engine.rules.levelThresholds[ThemePlanner.firstBlockLevel - 1]
+        var state = TownState(kindSeconds: [.chat: 1], levelKindSeconds: [.chat: level4])
+        state = engine.advancing(state, by: level4, now: Date(), applyDailyCap: false)
+        #expect(state.blocks == [.harbor])                         // from app use
+        state.chosenTheme = .castleTown
+        let forecast = try #require(engine.blockForecast(state))
+        #expect(forecast.theme == .castleTown && forecast.chosen)
+        #expect(forecast.text.hasSuffix("(Castle Town, your choice)."))
+        state.levelKindSeconds = [.chat: level5]                   // app use says Harbor; the choice wins
+        state = engine.advancing(state, by: level5 - level4, now: Date(), applyDailyCap: false)
+        #expect(state.blocks == [.harbor, .castleTown])
+        #expect(state.chosenBlocks == [1])
+        // Erasing activity history keeps the chosen block, not the one from app use.
+        #expect(state.forgettingActivity().blocks == [.countryside, .castleTown])
+        // Saved and loaded.
+        let loaded = try JSONDecoder().decode(TownState.self, from: JSONEncoder().encode(state))
+        #expect(loaded.chosenTheme == .castleTown && loaded.chosenBlocks == [1])
+        // Older files have neither.
+        let old = try JSONDecoder().decode(TownState.self, from: Data(#"{"blocks":["harbor"]}"#.utf8))
+        #expect(old.chosenTheme == nil && old.chosenBlocks.isEmpty)
+    }
+
     @Test func kindOverridesDecode() throws {
         let json = Data(#"{"kindOverrides":{"com.example.a":"music","com.example.b":"nonsense"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: json)

@@ -60,6 +60,15 @@ struct SettingsView: View {
                 """)
                 .font(.caption).foregroundStyle(.secondary)
                 Button("Reset Activity History…") { model.onResetActivity?() }
+                Picker("Next buildings", selection: chosenThemeBinding) {
+                    Text("From the apps I use").tag(TownTheme?.none)
+                    Divider()
+                    ForEach(TownTheme.allCases, id: \.self) { Text($0.displayName).tag(TownTheme?.some($0)) }
+                }
+                Text(model.settings.activityTrackingEnabled || model.chosenTheme != nil
+                     ? "From Level 4 a building goes up behind town each level. Pick a theme to build that one from now on; buildings already up stay as they are."
+                     : "With app tracking off, new buildings behind town are farmland. Pick a theme to build that one instead; buildings already up stay as they are.")
+                .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Data") {
@@ -112,6 +121,13 @@ struct SettingsView: View {
         case .needsApproval: return "Waiting for your OK in System Settings → General → Login Items."
         case .unavailable: return "Available when running Oddly Town.app (not swift run)."
         }
+    }
+
+    private var chosenThemeBinding: Binding<TownTheme?> {
+        Binding(
+            get: { model.chosenTheme },
+            set: { model.onChooseTheme?($0) }
+        )
     }
 
     /// Turning tracking on goes through the controller so it can ask for consent first.

@@ -34,6 +34,8 @@ final class AppModel: ObservableObject {
     }
     @Published var status: TownStatus
     @Published var decor = DecorLayout.standard
+    /// The theme picked for the next back-row buildings; nil = from app use.
+    @Published var chosenTheme: TownTheme?
     @Published var selection: SelectionInfo?
     @Published var isTownModeOpen = false
     /// Read from the system, never saved (see `LoginItem`).
@@ -53,6 +55,7 @@ final class AppModel: ObservableObject {
     var onResetTown: (() -> Void)?
     var onResetPosition: (() -> Void)?
     var onPlaceDecor: ((Int, DecorItem?) -> Void)?
+    var onChooseTheme: ((TownTheme?) -> Void)?
     var onSetFeatureHidden: ((TownFeature, Bool) -> Void)?
     var onCloseTownMode: (() -> Void)?
     var onSetOpenAtLogin: ((Bool) -> Void)?
