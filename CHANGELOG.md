@@ -6,6 +6,7 @@
 - **Ambient 기본 렌더러를 비트맵으로** 바꿨습니다. M2 실측 CPU 0.93–0.95%(SKView 3.21%). 움직임이 아트픽셀 단위로 바뀝니다. `defaults write <bundle id> OTAmbientRenderer skview`로 되돌릴 수 있습니다.
 
 ### Added
+- **첫 공개 베타 준비**: `v*` 태그를 올리면 Release 워크플로가 유니버설(arm64 + x86_64) 앱을 빌드해 GitHub Release에 zip으로 올립니다(ad-hoc 서명, 공증 없음). 설치 안내 [docs/INSTALL.md](docs/INSTALL.md)(영어·한국어). README 최신화, 버전 0.3.0.
 - **다음 건물 테마 고르기** (설계 G-4): Settings → Activity → Next buildings. 활동 추적 없이도 원하는 테마로 마을을 키울 수 있습니다. 이미 지은 블록과 일지는 그대로이고, 고른 블록은 활동 기록을 지워도 남습니다. 테스트 총 151개.
 - 길 끝 장소가 한 장면에서도 읽히게: 샛길이 큰길에서 넓게 갈라지고 소품 앞에 작은 마당이 생깁니다. 항구에 등불 기둥·갈매기, Garden Town에 콩 지지대 아치.
 - **봄·여름 소품** (4d): 길 아래 앞쪽 땅에 그 계절에만 보이는 작은 소품. 봄은 튤립, 여름은 해바라기와 데이지. 정적이고 높이 4px 이하.
@@ -93,6 +94,7 @@
 - `TownScene.buildDecorSlots`의 사용하지 않는 변수 경고.
 
 ### Changed
+- 첫 공개 베타 준비: `v*` 태그를 올리면 Release 워크플로가 유니버설(arm64 + x86_64) 앱을 빌드해 GitHub Release에 zip으로 올립니다(ad-hoc 서명, 공증 없음). 설치 안내 [docs/INSTALL.md](docs/INSTALL.md)(영어·한국어). README 최신화, 버전 0.3.0.
 - **Ambient 비트맵 렌더러 (실험, `ODDLY_AMBIENT_RENDERER=bitmap`):** 타이머 렌더러와 같은 12Hz 타이머에서 SpriteKit은 애니메이션(액션)만 진행하고, 그림은 Metal 대신 CPU가 140 × 60 아트 해상도로 합성해 `CALayer`에 nearest로 확대해 붙입니다(`ArtCompositor`). 말풍선과 태그 글자는 바뀔 때만 기기 해상도로 따로 그립니다. 실기기 비교(#14, 12-01)에서 Metal 프레임 하나당 메인 스레드 밖 비용이 약 1.1ms로 일정해서, 그 경로를 아예 빼 보는 시도입니다. 아트픽셀 단위로 그리므로 움직임은 Snap처럼 보입니다. 실기기 측정 전까지 기본값은 SKView입니다. 타이머 렌더러 코드는 시간 루프(`AmbientRenderView`)와 출력(`MetalFrameOutput`, `BitmapFrameOutput`)으로 나눴습니다.
 - **`--render-check <폴더>`:** 정해진 마을 6개를 SpriteKit과 비트맵 합성기로 그려 픽셀 단위로 비교하고, 비교 PNG와 요약, 합성기 프레임당 시간을 남깁니다. CI가 매번 실행합니다.
 - **Ambient 타이머 렌더러 (실험, `ODDLY_AMBIENT_RENDERER=timer`):** SpriteKit 자체 루프(`SKView`) 대신 자체 12Hz 타이머로 `SKRenderer`를 돌리고, 보이는 상태(노드 위치·텍스처·색·투명도·글자)가 직전 프레임과 같으면 그리지 않습니다. 실기기 진단(#14)에서 SKView의 디스플레이 링크가 FPS와 관계없이 화면 주사율(60Hz)마다 깨어나 약 0.8% CPU를 쓰는 것을 확인해서 만들었습니다. CI 가상 머신에서는 SKView보다 싸지 않아서, 실기기 측정 전까지 기본값은 SKView입니다. 장면·주민 행동·애니메이션 코드는 그대로입니다. `ODDLY_AMBIENT_SNAP=1`로 아트픽셀 맞춤도 시험할 수 있고, `--measure` 요약에 그린 프레임 수, 건너뛴 비율, 단계별 메인 스레드 시간이 나옵니다.
