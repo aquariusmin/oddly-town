@@ -5,7 +5,9 @@
 > 컴퓨터를 쓰는 동안 화면 한쪽에서 작은 마을이 조용히 살아 움직이고, 시간과 사용 패턴에 따라 조금씩 자라는 macOS 메뉴 막대 앱.
 > **Less Distraction, More Life.**
 
-**버전:** 0.2.0-alpha · **플랫폼:** macOS 14+ (Apple Silicon 우선) · **상태:** 알파 — macOS CI에서 앱 빌드(경고 0)·테스트 114개·스모크 실행 통과, 실행 화면은 확인 중 ([알려진 문제](#알려진-문제--미검증-사항))
+**버전:** 0.3.0-beta · **플랫폼:** macOS 14+ (Apple Silicon·Intel) · **상태:** 베타 — 실기기(M2)에서 CPU 평균 0.93–0.95%·메모리 약 18MB 확인, macOS CI에서 테스트 151개·스모크 실행 통과 ([알려진 문제](#알려진-문제--미검증-사항))
+
+**[⬇ 내려받기 (최신 릴리스)](https://github.com/aquariusmin/oddly-town/releases)** · [설치 안내 / Install guide](docs/INSTALL.md) — Apple 공증 전 베타라 처음 한 번 "그래도 열기"가 필요합니다.
 
 ![에셋 프리뷰](docs/art-preview.png)
 
@@ -14,6 +16,10 @@
 ![계절 프리뷰](docs/season-preview.png)
 
 *계절 프리뷰(같은 스크립트): 위 봄·여름·가을 / 아래 겨울·겨울 밤·겨울 Level 1.*
+
+![테마 프리뷰](docs/theme-preview.png)
+
+*마을 테마 프리뷰(`scripts/render-theme-preview.py`): Level 4–10에서 마을 뒤에 서는 테마 블록, 섞인 마을, 11개 테마의 Level 10.*
 
 ---
 
@@ -53,9 +59,15 @@ Town Mode가 열려 있는 동안 Ambient 마을은 잠시 숨고 렌더링을 �
 - **10단계 성장**: 앱 실행 시간 기준입니다.
   - Level 2(누적 2시간): 나무·울타리·꽃·가로등·이웃.
   - Level 3(누적 6시간): 파란 지붕 집·우물·세 번째 이웃.
-  - Level 4–10(누적 15–280시간): 레벨마다 마을 뒤편에 건물 블록이 하나씩 섭니다. 그 레벨 동안 가장 많이 쓴 앱 종류가 테마를 정합니다. 업무 앱은 메트로폴리스(Level 10에는 맨해튼 같은 스카이라인), 메신저는 항구, 게임은 해변 유원지 등 11가지입니다. 브라우저는 세지 않고, 뚜렷한 앞선 종류가 없으면 농촌입니다. 같은 테마 블록이 5개가 되면 그 테마의 랜드마크가 가운데 섭니다. 설계: [docs/DESIGN-TOWN-THEMES.md](docs/DESIGN-TOWN-THEMES.md).
+  - Level 4–10(누적 15–280시간): 레벨마다 마을 뒤편에 건물 블록이 하나씩 섭니다. 설계: [docs/DESIGN-TOWN-THEMES.md](docs/DESIGN-TOWN-THEMES.md).
+    - **테마:** 그 레벨 동안 가장 많이 쓴 앱 종류가 정합니다. 업무 앱은 메트로폴리스(Level 10에는 맨해튼 같은 스카이라인), 메신저는 항구, 게임은 해변 유원지 등 11가지입니다. 브라우저는 세지 않고, 뚜렷한 앞선 종류가 없거나 활동 감지가 꺼져 있으면 농촌입니다.
+    - **직접 고르기:** Settings → Activity → **Next buildings**에서 테마를 고르면 다음 블록부터 그 테마로 짓습니다. 이미 지은 블록은 그대로입니다.
+    - **랜드마크:** 같은 테마 블록이 5개가 되면 그 테마의 랜드마크(등대, 관람차, 풍차 …)가 가운데 섭니다.
+    - **길 끝의 장소:** 블록이 가장 많은 테마의 장소(버스 정류장, 선착장, 닭장 …)가 큰길에서 갈라지는 샛길 끝에 생기고, 주민이 가끔 걸어가 머뭅니다.
+    - **경계:** 다른 테마끼리 맞닿는 곳에는 측백나무가 서서 섞인 마을도 한 마을로 보입니다.
+    - **공사장:** 다음 레벨이 절반쯤 되면 다음 블록 자리에 공사장이 서고, Town Status가 어디에 무엇이 생길지 알려줍니다.
   - **하루 최대 3시간**까지만 반영해서 오래 켜두도록 유도하지 않습니다.
-- **활동 기반 변화 (선택, 기본 꺼짐)**: 전면 앱을 5개 카테고리로 분류하고 추정 시간을 누적합니다. 건물만 생기는 것이 아니라 **주민 생활도 달라집니다.**
+- **활동 기반 변화 (선택, 기본 꺼짐)**: 전면 앱을 5개 카테고리와 12개 종류(개발, 디자인, 영상, 음악, 메신저, 게임 …)로 분류하고 추정 시간을 누적합니다. 종류는 Level 4부터의 테마를 정하고, 카테고리는 아래 시설을 엽니다. 건물만 생기는 것이 아니라 **주민 생활도 달라집니다.**
   | 카테고리 | 마을 변화 (각 45분, 최소 레벨) | 주민 행동 |
   |---|---|---|
   | Development | 굴뚝 연기 나는 공방 (Lv 2) | 공방에서 망치질 (공방이 없으면 집 앞에서) |
@@ -64,7 +76,7 @@ Town Mode가 열려 있는 동안 Ambient 마을은 잠시 숨고 렌더링을 �
   | Entertainment | 마을을 가로지르는 축제 깃발 (Lv 1) | 광장에서 축하, 모임 이벤트가 축제로 |
   | Other | 일반 성장에만 반영 | — |
 - **계절**: 실제 달력을 따릅니다(봄 3–5월, 여름 6–8월, 가을 9–11월, 겨울 12–2월).
-  - 봄에는 나무에 분홍 꽃, 가을에는 단풍과 마른 풀, 겨울에는 눈 덮인 땅과 지붕·나무 위의 눈이 보입니다.
+  - 봄에는 나무에 분홍 꽃과 길가의 튤립, 여름에는 해바라기와 데이지, 가을에는 단풍과 마른 풀, 겨울에는 눈 덮인 땅과 지붕·나무 위의 눈이 보입니다.
   - 남반구는 시간대로 추정합니다. Settings → Seasons에서 북반구·남반구를 고르거나 끌 수 있습니다(끄면 늘 여름).
   - 계절은 날짜로 계산하므로 저장하지 않습니다.
 - **날씨**: 대략 5일에 하루, 2–5시간 동안 비가 옵니다(겨울에는 눈).
@@ -98,9 +110,11 @@ Town Mode가 열려 있는 동안 Ambient 마을은 잠시 숨고 렌더링을 �
 
 ## 리소스 사용
 
-장시간 켜두는 앱이라 다음 원칙으로 만들었습니다. **실제 수치는 아직 측정하지 않았습니다.** 측정 방법은 [docs/TESTING.md](docs/TESTING.md)에 있습니다.
+장시간 켜두는 앱이라 다음 원칙으로 만들었습니다. 측정 방법은 [docs/TESTING.md](docs/TESTING.md)에 있습니다.
 
-- **렌더링:** Ambient 12 FPS, Town Mode 20 FPS. 숨김·일시정지·가려짐·디스플레이 잠자기·Town Mode 열림 상태에서는 Ambient 렌더 루프가 멈춥니다.
+**실측 (Apple M2, macOS 27.2, 기본 크기·12 FPS, 180초 평균, 2026-12-05):** CPU **0.93%**(낮) / **0.95%**(겨울 밤), 메모리 약 **18MB**. 같은 장면을 SpriteKit 자체 루프로 그리면 3.21%였습니다.
+
+- **렌더링:** Ambient 12 FPS, Town Mode 20 FPS. Ambient는 Metal 없이 CPU가 140×60 아트 해상도로 합성해 확대하는 **비트맵 렌더러**로 그리고, 직전 프레임과 같으면 그리지 않습니다. 문제가 있으면 `defaults write com.oddlytown.OddlyTown OTAmbientRenderer skview`로 예전 방식으로 돌아갑니다. 숨김·일시정지·가려짐·디스플레이 잠자기·Town Mode 열림 상태에서는 Ambient 렌더 루프가 멈춥니다.
 - **노드와 텍스처:** 노드는 시작할 때 한 번만 만듭니다(주민, 고양이, 여행자, 장식 32개 포함). 텍스처는 공유 캐시에서 한 번만 생성하므로 Town Mode를 열어도 다시 만들지 않습니다.
 - **행동 결정:** 주민 행동은 행동이 끝날 때만 결정합니다. 매 프레임 실행하는 로직(`update(_:)`)이 없습니다.
 - **타이머:** 성장·이벤트 틱은 60초 1개입니다. Town Mode 선택 정보 갱신(2초)과 Demo 순환(5초)은 해당 기능을 쓰는 동안만 돕니다.
@@ -109,7 +123,7 @@ Town Mode가 열려 있는 동안 Ambient 마을은 잠시 숨고 렌더링을 �
 ## 개인정보
 
 - 활동 감지는 **사용자가 켜야만** 동작하며, 켤 때 수집 항목을 설명하고 동의를 받습니다.
-- 저장되는 것은 **카테고리별 총 시간뿐**입니다. 앱 이름·창 제목·URL·문서·키 입력·화면은 읽거나 저장하지 않습니다.
+- 저장되는 것은 **카테고리·종류별 총 시간뿐**입니다. 앱 이름·창 제목·URL·문서·키 입력·화면은 읽거나 저장하지 않습니다.
 - 사용하는 API는 두 가지뿐이며 Accessibility·Screen Recording·Input Monitoring 권한을 요청하지 않습니다.
   - `NSWorkspace` 전면 앱 알림
   - "마지막 입력 후 경과 초"(`CGEventSource.secondsSinceLastEventType`): 5분 이상 자리 비움을 판정하는 데만 씁니다.
@@ -129,12 +143,16 @@ Swift 5.9+ · AppKit(오버레이 패널, 메뉴 막대, Town Mode 창) · Sprit
 
 Xcode 프로젝트 대신 Swift Package를 씁니다. Command Line Tools만으로 빌드되고, Xcode에서도 `Package.swift`를 바로 열 수 있습니다.
 
-## 설치 및 실행 (Mac)
+## 설치
+
+**내려받기:** [릴리스](https://github.com/aquariusmin/oddly-town/releases)에서 zip을 받아 응용 프로그램 폴더로 옮기고, [설치 안내](docs/INSTALL.md)대로 처음 한 번 "그래도 열기"를 누릅니다. 릴리스는 `v*` 태그를 올리면 [Release 워크플로](.github/workflows/release.yml)가 GitHub 서버에서 빌드합니다(arm64 + x86_64, ad-hoc 서명, 공증 없음).
+
+## 소스에서 빌드하고 실행 (Mac)
 
 요구 사항: macOS 14 이상, Xcode 15 이상 **또는** Command Line Tools(Swift 6 툴체인 권장: 테스트가 Swift Testing을 사용).
 
 ```bash
-git clone <repo> oddly-town && cd oddly-town
+git clone https://github.com/aquariusmin/oddly-town.git && cd oddly-town
 
 swift run OddlyTown                  # 바로 실행 (Dock 아이콘 없음)
 scripts/build-app.sh                 # → build/Oddly Town.app
@@ -161,7 +179,7 @@ scripts/install-ci-build.sh                                    # Mac: CI가 빌�
 실기기에서 새 기능을 확인하려면 [docs/TESTING.md의 "빠른 확인"](docs/TESTING.md#실기기-빠른-확인--unreleased-약-15분) 표를 따르세요.
 
 **CI** (GitHub Actions)는 푸시와 PR마다 다음을 실행합니다.
-- macOS: 앱 타깃까지 빌드, `swift test`, `.app` 번들링, 스모크 실행(일반·개발자 모드 각 60초).
+- macOS: 앱 타깃까지 빌드, `swift test`, `.app` 번들링, 스모크 실행(일반·개발자 모드 각 60초), 렌더러별 `--measure`, `--render-check`(비트맵 합성 vs SpriteKit 픽셀 비교).
 - Linux: 코어 테스트.
 
 Linux에서 쓴 앱 코드가 Mac에서 컴파일되는지 바로 알 수 있습니다. 빌드한 `.app`은 실행 결과의 아티팩트에서 내려받을 수 있습니다. 스모크 실행의 CPU·메모리 수치는 GitHub VM에서 잰 것이라 회귀를 찾는 데만 씁니다.
@@ -173,8 +191,9 @@ Linux에서 쓴 앱 코드가 Mac에서 컴파일되는지 바로 알 수 있습
 | 환경 | v0.1 | v0.2 | Unreleased |
 |---|---|---|---|
 | Apple Silicon Mac, Command Line Tools (macOS 27 SDK) | 빌드·실행 확인, `swift test` 36개 통과 | `swift build` 성공, `swift test` **70개 통과** (12개 스위트) | — |
-| GitHub macOS CI (Xcode 16.4, Swift 6.1) | — | — | 앱 빌드 경고 0, `swift test` **114개 통과**, 스모크 실행 통과 |
-| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** | 코어 테스트 **114개 통과** |
+| GitHub macOS CI (Xcode 16.4, Swift 6.1) | — | — | 앱 빌드 경고 0, `swift test` **151개 통과**, 스모크 실행 통과 |
+| Linux (WSL2) + Docker `swift:6.0-jammy` | 코어 테스트 36개 통과 | 코어 테스트 **70개 통과** | 코어 테스트 **151개 통과** |
+| Apple M2, macOS 27.2.1 (실기기) | — | — | CPU 0.93–0.95%, 메모리 약 18MB, 테마·계절·일지 화면 확인 ([#14](https://github.com/aquariusmin/oddly-town/issues/14)) |
 
 v0.2 코드는 Linux에서 작성되었지만, Mac에서 수정 없이 첫 빌드에 성공했습니다. 당시 컴파일러 경고는 사용하지 않는 변수 1건(`TownScene.swift`의 `index`)뿐이었고, 지금은 고쳤습니다. 이후 경고는 CI가 PR에 표시합니다.
 
@@ -182,14 +201,14 @@ v0.2 코드는 Linux에서 작성되었지만, Mac에서 수정 없이 첫 빌�
 
 ## 알려진 문제 / 미검증 사항
 
-- v0.2와 Unreleased(Capture Studio, 계절, 날씨, 일지, 로그인 시 열기, 동작 줄이기)는 빌드·자동 테스트·스모크 실행만 확인했습니다. **실행 화면은 아직 확인되지 않았습니다.** 15분 확인 순서는 [docs/TESTING.md](docs/TESTING.md) 맨 위에 있습니다.
-- 성능 목표(메모리 150MB 이하, 평균 CPU 1% 이하)는 v0.1·v0.2 모두 **측정되지 않았습니다.**
-- [docs/TESTING.md](docs/TESTING.md)의 수동 시나리오 7개(장시간 방치, 앱 전환, 클릭 통과, Town Mode 편집, 재실행, 잠자기, 외장 모니터)는 확인되지 않았습니다.
+- **Apple 공증 전입니다.** 처음 열 때 "그래도 열기"가 필요합니다([설치 안내](docs/INSTALL.md)). 유료 Apple Developer 계정이 생기면 Developer ID 서명·공증으로 바꿉니다.
+- 실기기 확인은 Apple M2 한 대뿐입니다. Intel Mac, 외장 모니터, 장시간(며칠) 방치는 확인하지 않았습니다. 실기기 결과는 [#14](https://github.com/aquariusmin/oddly-town/issues/14)에 모읍니다.
+- 비트맵 렌더러는 아트픽셀 단위로 그려서 주민의 움직임이 한 픽셀씩 끊겨 보입니다. 비트맵 합성과 SpriteKit 결과는 주민 위치 1px 차이(최대 0.48% 픽셀)를 빼면 같습니다.
+- 다음 블록 예고와 실제 공사장이 같은 상태에서 연결되는지, 실행 중 동작 줄이기 전환 반영은 아직 실기기에서 보지 못했습니다.
 - 투명 영역만 클릭 통과하는 기능 없음 (위 "조작 방법" 참고).
 - 모드를 바꾸면 주민 위치가 이어지지 않습니다 (의도된 단순화).
-- 지형(잔디+흙) 높이는 v0.1과 같은 17px입니다. 280×120에서 34pt를 차지합니다. 줄이려면 모든 배치 좌표를 다시 잡아야 해서 v0.3으로 미뤘습니다.
-- 앱별 분류 수정 UI 없음 — `settings.json`의 `categoryOverrides`를 직접 수정해야 합니다.
-- 로그인 시 열기는 구현했지만 실기기에서 확인하지 않았습니다. 번들 ID `com.oddlytown.OddlyTown`은 임시값입니다.
+- 앱별 분류 수정 UI 없음 — `settings.json`의 `kindOverrides`·`categoryOverrides`를 직접 수정해야 합니다.
+- 번들 ID `com.oddlytown.OddlyTown`은 임시값입니다.
 
 ## 향후 계획
 
