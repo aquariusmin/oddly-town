@@ -12,6 +12,8 @@ struct TownStatus {
     var isDemo: Bool
     var season: Season = .summer
     var weather: Weather = .clear
+    /// The next back-row block: where it goes, what it would be if the level ended now.
+    var nextBlock: BlockForecast?
 }
 
 /// Text for Town Mode's "selected" panel.

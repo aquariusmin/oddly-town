@@ -3,6 +3,7 @@
 ## [Unreleased] — Capture Studio, Seasons, Weather, Journal
 
 ### Added
+- **마을 테마 그리기**: 성장 규칙을 10레벨(`GrowthRules.themed`)로 바꾸고, Level 4–10 블록과 테마 배경을 마을 뒷줄에 그립니다(`ThemeArt`, `scripts/render-theme-preview.py`를 옮긴 것). 다음 레벨 진행률이 50%를 넘으면 공사장이 보입니다. 밤 불빛과 겨울 눈이 적용됩니다. Town Status에 다음 건물 예고, Developer → Demo에 Theme 메뉴, `--render-check`에 테마 마을 17개를 추가했습니다. 블록이 생기면 일지에 한 줄(테마별 첫 건물·이후·랜드마크 문구)을 남기고, 활동 기록을 지우면 그 줄도 지웁니다.
 - **마을 테마 Core** (설계: docs/DESIGN-TOWN-THEMES.md, #20): `ActivityKind`(12종) 분류표, `TownTheme`(11종), `ThemePlanner`(테마 결정·배치·배경 순서), `GrowthRules.themed`(10레벨, 280시간). 앱은 지금부터 종류별 시간을 기록하지만, 기본 규칙은 아직 3레벨이라 화면은 바뀌지 않습니다. `settings.json`에 `kindOverrides`를 추가했습니다(스키마 버전 유지). 활동 기록을 지우면 블록 테마도 농촌으로 돌아갑니다. 테스트 23개 추가(총 139개).
 - 비트맵 Ambient 렌더러(실험): 프레임을 재사용하는 IOSurface에 바로 써서 프레임마다 CGImage를 만들지 않습니다(`ODDLY_BITMAP_UPLOAD=image`로 이전 방식). 스프라이트 목록은 해시 대신 직접 비교하고, `--measure`에 `Draw steps`(compose/upload/overlay/commit) 줄을 추가했습니다.
 - **Capture Studio** (Developer → Capture Studio…): 홍보 영상 촬영 전용 창. Ambient Mode와 별개이고, Demo 상태만 씁니다(저장 안 됨).

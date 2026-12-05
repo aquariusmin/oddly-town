@@ -167,3 +167,89 @@ public enum ThemePlanner {
         return blocks.last { counts[$0] == best }
     }
 }
+
+/// What the next back-row block will be, for Town Status: where, what, and how sure.
+public struct BlockForecast: Equatable, Sendable {
+    public var theme: TownTheme
+    /// The leading theme's share of themed app time this level; nil when no theme leads (Countryside).
+    public var share: Double?
+    /// Index into `ThemePlanner.lotCenters` where it goes (a landmark takes the centre).
+    public var lot: Int
+    /// The block it would be, e.g. "warehouse".
+    public var pieceName: String
+    /// The building site is up (the level is half way).
+    public var underConstruction: Bool
+
+    /// From this share of themed time on, a lead counts as settled once the site is up.
+    public static let settledShare = 0.6
+
+    /// The site is up and one theme clearly leads, so the name can be shown.
+    public var isSettled: Bool { underConstruction && (share ?? 0) >= Self.settledShare }
+
+    public init(theme: TownTheme, share: Double?, lot: Int, pieceName: String, underConstruction: Bool) {
+        self.theme = theme
+        self.share = share
+        self.lot = lot
+        self.pieceName = pieceName
+        self.underConstruction = underConstruction
+    }
+
+    /// Where the lot is, from the village's point of view.
+    public var place: String { ThemePlanner.lotPlaces[min(max(lot, 0), ThemePlanner.lotPlaces.count - 1)] }
+
+    /// One line for Town Status.
+    public var text: String {
+        let percent = share.map { "\(Int(($0 * 100).rounded()))%" }
+        if isSettled, let percent {
+            let article = "aeiou".contains(pieceName.prefix(1).lowercased()) ? "an" : "a"
+            return "Being built \(place): \(article) \(pieceName) (\(theme.displayName), \(percent) of themed app time)."
+        }
+        let lead = percent.map { "\(theme.displayName) leads with \($0)" } ?? "Countryside so far, no app type leads"
+        if underConstruction {
+            return "Building site \(place). \(lead), so it could still change."
+        }
+        return "Next building goes \(place). \(lead)."
+    }
+}
+
+extension ThemePlanner {
+    /// How Town Status names each lot (same order as `lotCenters`).
+    public static let lotPlaces = [
+        "in the middle, behind the well", "left of the middle", "behind the blue house", "behind the cottage",
+        "behind the workshop", "at the far left", "at the far right",
+    ]
+
+    /// Block names per theme, by the theme's block index (index 4 is the landmark).
+    public static let pieceNames: [TownTheme: [String]] = [
+        .metropolis: ["brick office", "stone tower", "glass tower", "brick block", "art-deco tower", "steel tower",
+                      "glass office"],
+        .launchTown: ["lab", "hangar", "control tower", "pair of fuel tanks", "rocket pad", "assembly hall", "tall lab"],
+        .artistHill: ["row of painted houses", "gallery", "row of painted houses", "row of painted houses",
+                      "giant paintbrush", "row of painted houses", "row of painted houses"],
+        .studioLot: ["film stage", "studio office", "second film stage", "third film stage", "premiere theatre",
+                     "prop shop", "water tower"],
+        .musicQuarter: ["club", "speaker stack", "second club", "radio tower", "band shell", "third club",
+                        "record shop"],
+        .castleTown: ["stone tower", "gate tower", "tall tower", "guild house", "castle keep", "green-roofed tower",
+                      "watchtower"],
+        .scholarTown: ["brick hall", "library", "great hall", "observatory", "clock tower", "lecture hall",
+                       "dormitory"],
+        .gardenTown: ["greenhouse", "topiary garden", "gazebo", "big greenhouse", "glass dome", "topiary garden",
+                      "small greenhouse"],
+        .harbor: ["warehouse", "crane", "stack of containers", "red warehouse", "lighthouse", "second crane",
+                  "teal warehouse"],
+        .boardwalk: ["striped tent", "carousel", "drop tower", "roller coaster", "Ferris wheel", "arcade",
+                     "second carousel"],
+        .countryside: ["barn", "farmhouse", "silo", "orchard", "windmill", "tall silo", "second orchard"],
+    ]
+
+    /// Where the next block of `theme` goes after `blocks`, and what it is. Nil when every lot is built.
+    public static func next(_ theme: TownTheme, after blocks: [TownTheme]) -> (lot: Int, pieceName: String)? {
+        guard let free = nextLot(after: layout(blocks)) else { return nil }
+        let index = blocks.prefix(lotCenters.count).filter { $0 == theme }.count
+        let names = pieceNames[theme] ?? []
+        let name = names.isEmpty ? "building" : names[min(index, names.count - 1)]
+        // A landmark takes the centre lot (the block there moves to the free one).
+        return (index == landmarkIndex ? 0 : free, name)
+    }
+}

@@ -146,4 +146,31 @@ import Testing
     @Test func sameSeedSameTown() {
         #expect(simulate(context(.day), seed: 42) == simulate(context(.day), seed: 42))
     }
+
+    // MARK: Harbor jetty
+
+    @Test func jettyVisitsNeedAHarborBlock() {
+        let without = simulate(context(.day))
+        #expect(!without.contains { $0.activity == .visitingDock })
+        var ctx = context(.day)
+        ctx.hasDock = true
+        let with = simulate(ctx)
+        let visits = with.filter { $0.activity == .visitingDock }
+        #expect(!visits.isEmpty)
+        #expect(visits.allSatisfy { $0.spot == .dock })
+    }
+
+    @Test func nobodyVisitsTheJettyAtNight() {
+        var ctx = context(.night)
+        ctx.hasDock = true
+        #expect(!simulate(ctx).contains { $0.activity == .visitingDock })
+    }
+
+    @Test func snapshotWithAHarborBlockHasTheJetty() {
+        func town(_ blocks: [TownTheme]) -> TownSnapshot {
+            TownSnapshot.make(level: 4, features: [], decor: DecorLayout(), phase: .day, lateNight: false, blocks: blocks)
+        }
+        #expect(LifeContext(snapshot: town([.metropolis, .harbor])).hasDock)
+        #expect(!LifeContext(snapshot: town([.metropolis])).hasDock)
+    }
 }

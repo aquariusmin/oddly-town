@@ -96,6 +96,15 @@ public struct GrowthEngine: Sendable {
         return (lead?.theme ?? .countryside, lead?.share)
     }
 
+    /// `nextBlockForecast` with where the block goes and what it is, for Town Status and
+    /// the building site. Nil when no block is coming.
+    public func blockForecast(_ state: TownState) -> BlockForecast? {
+        guard let next = nextBlockForecast(state),
+              let spot = ThemePlanner.next(next.theme, after: state.blocks) else { return nil }
+        return BlockForecast(theme: next.theme, share: next.share, lot: spot.lot, pieceName: spot.pieceName,
+                             underConstruction: progress(of: state).fractionToNext >= 0.5)
+    }
+
     public func level(of state: TownState) -> Int {
         1 + rules.levelThresholds.filter { state.growthSeconds >= $0 }.count
     }
