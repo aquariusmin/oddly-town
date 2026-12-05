@@ -7,7 +7,9 @@
 
 **버전:** 0.3.0-beta · **플랫폼:** macOS 14+ (Apple Silicon·Intel) · **상태:** 베타 — 실기기(M2)에서 CPU 평균 0.93–0.95%·메모리 약 18MB 확인, macOS CI에서 테스트 151개·스모크 실행 통과 ([알려진 문제](#알려진-문제--미검증-사항))
 
-**[⬇ 내려받기 (최신 릴리스)](https://github.com/aquariusmin/oddly-town/releases)** · [설치 안내 / Install guide](docs/INSTALL.md) — Apple 공증 전 베타라 처음 한 번 "그래도 열기"가 필요합니다.
+**[⬇ 내려받기 (최신 릴리스)](https://github.com/aquariusmin/oddly-town/releases)** · [설치 안내 / Install guide](docs/INSTALL.md) · [소개 페이지](https://www.abovemin.com/oddly-town) — Apple 공증 전 베타라 처음 한 번 "그래도 열기"가 필요합니다.
+
+**[☕ Ko-fi로 후원하기](https://ko-fi.com/oddlytown)** — 후원금은 먼저 Apple 개발자 등록($99/년)에 씁니다. 등록되면 "그래도 열기" 없이 바로 열리는 공증된 정식 앱을 냅니다(공개 베타 → Apple 개발자 등록 → 정식 앱 출시).
 
 ![에셋 프리뷰](docs/art-preview.png)
 

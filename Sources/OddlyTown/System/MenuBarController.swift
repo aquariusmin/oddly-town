@@ -51,6 +51,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
+        menu.addItem(item("Support Oddly Town on Ko-fi…", #selector(openSupportPage)))
         if controller.environment.isDeveloper {
             let developer = NSMenuItem(title: "Developer", action: nil, keyEquivalent: "")
             developer.submenu = developerMenu()
@@ -157,6 +158,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         controller.isTownModeOpen ? controller.closeTownMode() : controller.openTownMode()
     }
     @objc private func showSettings() { controller.showSettingsWindow() }
+    /// Opens the page in the browser; the app itself still sends nothing anywhere.
+    @objc private func openSupportPage() { NSWorkspace.shared.open(AppLinks.support) }
     @objc private func toggleVisible() { controller.toggleVisible() }
     @objc private func toggleAnimations() { controller.toggleAnimations() }
     @objc private func toggleClickThrough() { controller.toggleClickThrough() }
