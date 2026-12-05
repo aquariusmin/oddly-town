@@ -6,6 +6,7 @@
 - **Ambient 기본 렌더러를 비트맵으로** 바꿨습니다. M2 실측 CPU 0.93–0.95%(SKView 3.21%). 움직임이 아트픽셀 단위로 바뀝니다. `defaults write <bundle id> OTAmbientRenderer skview`로 되돌릴 수 있습니다.
 
 ### Added
+- **테마 경계의 측백나무** (설계 G-3): 뒷줄에서 서로 다른 테마가 맞닿는 곳마다 가는 측백나무 두 그루를 세워, 섞인 마을이 한 마을로 읽히게 했습니다. render-check에 섞인 마을 하나 추가. 테스트 총 149개.
 - **테마마다 길 끝의 장소** (설계 G-2): 항구 선착장을 일반화했습니다. 앞서는 테마(블록이 가장 많은 테마) 하나의 장소가 샛길 끝에 생기고, 주민이 가끔 걸어가 머뭅니다. 11개 테마 모두 장소가 있습니다(버스 정류장, 책 노점, 닭장 …). Town Mode 문구, 일지 한 줄, Demo "Residents: Go to the Theme Spot". 항구 선착장은 이제 항구가 앞설 때만 보입니다. 테스트 총 148개.
 - **마을 테마 그리기**: 성장 규칙을 10레벨(`GrowthRules.themed`)로 바꾸고, Level 4–10 블록과 테마 배경을 마을 뒷줄에 그립니다(`ThemeArt`, `scripts/render-theme-preview.py`를 옮긴 것). 다음 레벨 진행률이 50%를 넘으면 공사장이 보입니다. 밤 불빛과 겨울 눈이 적용됩니다. Town Status에 다음 건물 예고, Developer → Demo에 Theme 메뉴, `--render-check`에 테마 마을 17개를 추가했습니다. 블록이 생기면 일지에 한 줄(테마별 첫 건물·이후·랜드마크 문구)을 남기고, 활동 기록을 지우면 그 줄도 지웁니다.
 - **마을 테마 Core** (설계: docs/DESIGN-TOWN-THEMES.md, #20): `ActivityKind`(12종) 분류표, `TownTheme`(11종), `ThemePlanner`(테마 결정·배치·배경 순서), `GrowthRules.themed`(10레벨, 280시간). 앱은 지금부터 종류별 시간을 기록하지만, 기본 규칙은 아직 3레벨이라 화면은 바뀌지 않습니다. `settings.json`에 `kindOverrides`를 추가했습니다(스키마 버전 유지). 활동 기록을 지우면 블록 테마도 농촌으로 돌아갑니다. 테스트 23개 추가(총 139개).

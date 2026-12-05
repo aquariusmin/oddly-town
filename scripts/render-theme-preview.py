@@ -654,6 +654,30 @@ THEMES = {
     'Harbor': HARBOR, 'Boardwalk': BOARDWALK, 'Countryside': COUNTRY,
 }
 SEA_THEMES = {'Harbor', 'Boardwalk'}
+
+# Where two themes meet in the back row, a pair of slim cypresses ties the blocks together
+# (ThemeArt.boundary). Evergreen, so it doesn't need seasonal colours; not hazed.
+CYPRESS, CYPRESS_D, TRUNK = 0x6F9A6A, 0x587F57, 0x6B4A3A
+def cypress(img, cx, h):
+    vline(img, cx, BASE, BASE + 1, TRUNK)
+    for i in range(h):
+        y = BASE + 2 + i
+        r = 0 if i >= h - 2 else (1 if i >= h * 2 // 3 or i == 0 else 2)
+        if i == h - 1: px(img, cx, y, K); continue
+        px(img, cx - r - 1, y, K); px(img, cx + r + 1, y, K)
+        hline(img, cx - r, cx, y, CYPRESS); hline(img, cx + 1, cx + r, y, CYPRESS_D)
+def boundary(img, x):
+    cypress(img, x - 2, 14); cypress(img, x + 3, 10)
+def boundary_xs(placed):
+    """Midpoints between neighbouring lots of different themes; one clear of the side path."""
+    by_x = sorted((cx, t) for cx, t, _ in placed)
+    xs = []
+    for (a, ta), (b, tb) in zip(by_x, by_x[1:]):
+        if ta == tb: continue
+        x = (a + b) // 2
+        xs.append(BOUNDARY_CLEAR if OUTING_LEFT <= x <= OUTING_RIGHT else x)
+    return xs
+OUTING_LEFT, OUTING_RIGHT, BOUNDARY_CLEAR = 44, 63, 66
 # Lot centres for the blocks of Levels 4…10, filled from the middle out. A landmark takes
 # the first lot (the centre) and the block that stood there moves to the landmark's lot.
 LOTS = [70, 48, 92, 27, 113, 8, 132]
@@ -691,6 +715,7 @@ def town(blocks, night=False):
                     if a: p[xx, yy] = tuple(int(v * (1 - HAZE_K) + ((HAZE >> sh) & 255) * HAZE_K)
                                             for v, sh in ((r, 16), (g, 8), (b, 0))) + (a,)
             img.alpha_composite(layer)
+        for x in boundary_xs(placed): boundary(img, x)
         if blocks: OUTINGS[lead](img)
     def overlay(img):
         if blocks:                                      # the side path to the spot, over the ground

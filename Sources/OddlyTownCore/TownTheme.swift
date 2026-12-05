@@ -139,6 +139,23 @@ public enum ThemePlanner {
         return (winner, best / themed)
     }
 
+    /// The side path's spot keeps this span (art pixels) clear of the back-row extras.
+    public static let outingSpan = 44...63
+    /// A boundary that would fall on the spot moves here, behind the well.
+    public static let boundaryClear = 66
+
+    /// Where two themes meet in the back row: the midpoints between neighbouring lots of
+    /// different themes, left to right. A pair of cypresses stands at each, so a mixed town
+    /// reads as one place rather than pasted-together pieces.
+    public static func boundaries(_ placed: [PlacedBlock]) -> [Int] {
+        let byX = placed.map { (x: lotCenters[$0.lot], theme: $0.theme) }.sorted { $0.x < $1.x }
+        return zip(byX, byX.dropFirst()).compactMap { a, b in
+            guard a.theme != b.theme else { return nil }
+            let x = (a.x + b.x) / 2
+            return outingSpan.contains(x) ? boundaryClear : x
+        }
+    }
+
     /// Where each block goes, in level order. A landmark takes the centre lot and the block
     /// that was there moves to the landmark's lot.
     public static func layout(_ blocks: [TownTheme]) -> [PlacedBlock] {

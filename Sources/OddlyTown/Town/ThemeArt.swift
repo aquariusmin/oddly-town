@@ -359,6 +359,27 @@ enum ThemeArt {
             }
         }
     }
+    /// Two slim cypresses where two themes meet (`ThemePlanner.boundaries`). Evergreen, so no
+    /// seasonal colours; not hazed. Mirrors `boundary` in render-theme-preview.py.
+    static func boundary(x: Int) -> ThemeSprite? {
+        cached("theme-boundary-x\(x)") { c in
+            cypress(&c, x - 2, 14)
+            cypress(&c, x + 3, 10)
+        }
+    }
+
+    private static func cypress(_ c: inout PixelCanvas, _ cx: Int, _ h: Int) {
+        let leaf: UInt32 = 0x6F9A6A, leafD: UInt32 = 0x587F57
+        c.vline(cx, B, B + 1, 0x6B4A3A)
+        for i in 0..<h {
+            let y = B + 2 + i
+            if i == h - 1 { c.px(cx, y, C.k); continue }
+            let r = i >= h - 2 ? 0 : (i >= h * 2 / 3 || i == 0 ? 1 : 2)
+            c.px(cx - r - 1, y, C.k); c.px(cx + r + 1, y, C.k)
+            c.hline(cx - r, cx, y, leaf); c.hline(cx + 1, cx + r, y, leafD)
+        }
+    }
+
     /// Left edge of the 2-pixel side path to the theme spot; residents stand at its top.
     static let outingPathX = 56
 

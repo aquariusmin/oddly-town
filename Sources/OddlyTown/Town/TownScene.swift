@@ -691,6 +691,9 @@ final class TownScene: SKScene {
             let node = addThemeSprite(art, z: -32 + CGFloat(i) * 0.1)
             if block == appeared { showCompletion(node) }
         }
+        for x in ThemePlanner.boundaries(next.blocks) {
+            if let art = ThemeArt.boundary(x: x) { addThemeSprite(art, z: -31.2) }
+        }
         if let lot = next.construction, let art = ThemeArt.construction(lot: lot) {
             addThemeSprite(art, z: -31)
         }
