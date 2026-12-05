@@ -479,52 +479,60 @@ OUTING_PATH_X = 56                     # the side path's left edge; residents st
 
 # The leading theme's spot at the end of the side path (one per town, ThemeArt.outing).
 # Generated alongside the Swift: keep the two in step.
-def outing_artist_hill(img):
+def outing_artist_hill(img, extras=True):
     fill(img, 45, 15, 17, 7, 0xF3E6C8); hline(img, 44, 62, 22, K); vline(img, 44, 15, 21, K)
     vline(img, 62, 15, 21, K); fill(img, 46, 17, 4, 3, 0xF29AB5); fill(img, 51, 18, 3, 3, 0xF6D55C)
     fill(img, 55, 16, 3, 3, 0x5B8FD0); fill(img, 59, 18, 2, 2, 0x63A84C); line(img, 45, 16, 49, 20, 0x9B6BD3)
     line(img, 56, 20, 61, 16, 0xD0644A)
-def outing_boardwalk(img):
+def outing_boardwalk(img, extras=True):
     fill(img, 46, 16, 9, 5, 0xEDE7DA); hline(img, 46, 54, 19, 0xF29AB5); hline(img, 46, 54, 21, K)
     fill(img, 47, 15, 2, 2, K); fill(img, 52, 15, 2, 2, K); vline(img, 50, 22, 27, K); px(img, 47, 22, 0xF2A541)
     px(img, 47, 23, 0xF29AB5); px(img, 48, 22, 0xF2A541); px(img, 48, 23, 0xF6D55C)
     hline(img, 45, 55, 27, 0xF29AB5); hline(img, 46, 54, 28, 0xF3E6C8); hline(img, 47, 53, 29, 0xF29AB5)
     hline(img, 48, 52, 30, K)
-def outing_castle_town(img):
+def outing_castle_town(img, extras=True):
     vline(img, 47, 15, 24, 0x8A5A34); vline(img, 54, 15, 24, 0x8A5A34); fill(img, 47, 19, 8, 6, 0xB57D4C)
     hline(img, 46, 55, 25, K); hline(img, 47, 54, 26, 0x9C3D2E); fill(img, 48, 21, 2, 3, 0xF3E6C8)
     fill(img, 51, 20, 2, 3, 0xF3E6C8); px(img, 49, 23, 0xD0644A); px(img, 52, 22, 0xD0644A)
-    vline(img, 58, 15, 27, K); fill(img, 59, 23, 3, 3, 0x5B7FC4); px(img, 62, 24, 0x5B7FC4)
-def outing_countryside(img):
+    if extras:
+        vline(img, 58, 15, 27, K); fill(img, 59, 23, 3, 3, 0x5B7FC4); px(img, 62, 24, 0x5B7FC4)
+def outing_countryside(img, extras=True):
     vline(img, 48, 15, 15, K); vline(img, 53, 15, 15, K); fill(img, 47, 16, 8, 5, 0xD0644A)
     vline(img, 46, 16, 20, K); vline(img, 55, 16, 20, K); fill(img, 50, 16, 2, 3, K)
     hline(img, 46, 55, 21, 0x8A5A34); hline(img, 47, 54, 22, 0x8A5A34); hline(img, 48, 53, 23, 0x8A5A34)
-    hline(img, 49, 52, 24, K); fill(img, 59, 16, 3, 2, 0xEDE7DA); px(img, 58, 17, 0xEDE7DA)
-    px(img, 58, 18, 0xD0644A); px(img, 57, 17, 0xF2A541); px(img, 60, 15, 0xF2A541)
-def outing_garden_town(img):
-    fill(img, 59, 15, 3, 3, 0x5B8FD0); hline(img, 59, 61, 18, K); px(img, 58, 17, 0x5B8FD0)
-    px(img, 62, 17, 0x6C7F99); fill(img, 45, 15, 12, 3, 0x8A5A34); fill(img, 46, 16, 10, 2, 0x6B4A3A)
-    px(img, 47, 18, 0x63A84C); px(img, 47, 19, 0x8FC85A); px(img, 46, 19, 0x63A84C); px(img, 50, 18, 0x63A84C)
-    px(img, 50, 19, 0x8FC85A); px(img, 49, 19, 0x63A84C); px(img, 53, 18, 0x63A84C); px(img, 53, 19, 0x8FC85A)
-    px(img, 52, 19, 0x63A84C); vline(img, 56, 18, 21, 0x8A5A34); px(img, 56, 21, 0xF3E6C8)
-def outing_launch_town(img):
+    hline(img, 49, 52, 24, K)
+    if extras:
+        fill(img, 59, 16, 3, 2, 0xEDE7DA); px(img, 58, 17, 0xEDE7DA); px(img, 58, 18, 0xD0644A)
+        px(img, 57, 17, 0xF2A541); px(img, 60, 15, 0xF2A541)
+def outing_garden_town(img, extras=True):
+    fill(img, 45, 15, 12, 3, 0x8A5A34); fill(img, 46, 16, 10, 2, 0x6B4A3A); px(img, 47, 18, 0x63A84C)
+    px(img, 47, 19, 0x8FC85A); px(img, 46, 19, 0x63A84C); px(img, 50, 18, 0x63A84C); px(img, 50, 19, 0x8FC85A)
+    px(img, 49, 19, 0x63A84C); px(img, 53, 18, 0x63A84C); px(img, 53, 19, 0x8FC85A); px(img, 52, 19, 0x63A84C)
+    vline(img, 56, 18, 21, 0x8A5A34); px(img, 56, 21, 0xF3E6C8)
+    if extras:
+        fill(img, 59, 15, 3, 3, 0x5B8FD0); hline(img, 59, 61, 18, K); px(img, 58, 17, 0x5B8FD0)
+        px(img, 62, 17, 0x6C7F99)
+def outing_launch_town(img, extras=True):
     fill(img, 46, 15, 10, 2, 0xA4A9AE); hline(img, 46, 55, 17, K); vline(img, 53, 18, 27, 0x6C7F99)
     fill(img, 50, 19, 2, 7, 0xEDE7DA); vline(img, 49, 20, 25, K); px(img, 50, 26, 0xD0644A)
     px(img, 51, 26, 0xD0644A); px(img, 50, 27, K); px(img, 49, 19, 0xD0644A); px(img, 52, 19, 0xD0644A)
-    hline(img, 50, 51, 22, 0xD0644A); fill(img, 58, 15, 3, 4, 0x8FA3BD); hline(img, 58, 60, 19, K)
-    px(img, 59, 17, 0xE0574A)
-def outing_metropolis(img):
+    hline(img, 50, 51, 22, 0xD0644A)
+    if extras:
+        fill(img, 58, 15, 3, 4, 0x8FA3BD); hline(img, 58, 60, 19, K); px(img, 59, 17, 0xE0574A)
+def outing_metropolis(img, extras=True):
     fill(img, 47, 17, 8, 6, 0x9CCBE8); vline(img, 46, 15, 24, K); vline(img, 55, 15, 24, K)
     hline(img, 45, 56, 25, K); hline(img, 46, 55, 24, 0x8FA3BD); hline(img, 47, 54, 17, 0xB57D4C)
-    px(img, 48, 16, K); px(img, 53, 16, K); fill(img, 52, 18, 2, 4, 0xF6D55C); vline(img, 59, 15, 22, 0x6C7F99)
-    fill(img, 58, 23, 3, 3, 0x5B8FD0); px(img, 59, 24, 0xEDE7DA)
-def outing_music_quarter(img):
+    px(img, 48, 16, K); px(img, 53, 16, K); fill(img, 52, 18, 2, 4, 0xF6D55C)
+    if extras:
+        vline(img, 59, 15, 22, 0x6C7F99); fill(img, 58, 23, 3, 3, 0x5B8FD0); px(img, 59, 24, 0xEDE7DA)
+def outing_music_quarter(img, extras=True):
     fill(img, 46, 15, 9, 8, 0x6B4A3A); vline(img, 45, 15, 23, K); vline(img, 55, 15, 23, K)
     hline(img, 45, 55, 23, K); hline(img, 46, 54, 24, 0x8A5A34); hline(img, 46, 54, 19, 0xEDE7DA)
     px(img, 47, 19, K); px(img, 49, 19, K); px(img, 52, 19, K); fill(img, 48, 21, 5, 1, 0xF3E6C8)
-    vline(img, 51, 26, 28, K); px(img, 50, 26, K); px(img, 52, 28, K); fill(img, 58, 15, 5, 1, K)
-    fill(img, 59, 16, 3, 1, K); px(img, 60, 17, 0xD0644A)
-def outing_scholar_town(img):
+    vline(img, 51, 26, 28, K); px(img, 50, 26, K); px(img, 52, 28, K)
+    if extras:
+        fill(img, 58, 15, 5, 1, K); fill(img, 59, 16, 3, 1, K); px(img, 60, 17, 0xD0644A)
+def outing_scholar_town(img, extras=True):
     fill(img, 45, 18, 11, 1, 0x8A5A34); vline(img, 46, 15, 17, 0x8A5A34); vline(img, 54, 15, 17, 0x8A5A34)
     fill(img, 46, 19, 2, 3, 0xD0644A); fill(img, 48, 19, 1, 4, 0x5B8FD0); fill(img, 49, 19, 2, 3, 0x63A84C)
     fill(img, 52, 19, 3, 2, 0xF6D55C); fill(img, 52, 21, 3, 1, 0x9B6BD3); vline(img, 45, 19, 25, 0x8A5A34)
@@ -532,13 +540,15 @@ def outing_scholar_town(img):
     px(img, 45, 25, 0xD0644A); px(img, 46, 25, 0xF3E6C8); px(img, 47, 25, 0xF3E6C8); px(img, 48, 25, 0xD0644A)
     px(img, 49, 25, 0xD0644A); px(img, 50, 25, 0xF3E6C8); px(img, 51, 25, 0xF3E6C8); px(img, 52, 25, 0xD0644A)
     px(img, 53, 25, 0xD0644A); px(img, 54, 25, 0xF3E6C8); px(img, 55, 25, 0xF3E6C8); px(img, 56, 25, 0xD0644A)
-    line(img, 58, 15, 60, 20, 0x8A5A34); line(img, 62, 15, 60, 20, 0x8A5A34); fill(img, 59, 17, 3, 2, 0xF3E6C8)
-def outing_studio_lot(img):
+    if extras:
+        line(img, 58, 15, 60, 20, 0x8A5A34); line(img, 62, 15, 60, 20, 0x8A5A34); fill(img, 59, 17, 3, 2, 0xF3E6C8)
+def outing_studio_lot(img, extras=True):
     line(img, 47, 15, 49, 20, K); line(img, 51, 15, 49, 20, K); vline(img, 49, 15, 20, K)
     fill(img, 47, 21, 6, 4, 0x2E2A30); fill(img, 45, 22, 2, 2, 0x6C7F99); fill(img, 47, 25, 2, 2, K)
-    fill(img, 50, 25, 2, 2, K); line(img, 58, 15, 62, 19, 0x8A5A34); line(img, 62, 15, 58, 19, 0x8A5A34)
-    hline(img, 58, 62, 19, 0xD0644A); vline(img, 58, 19, 23, 0x8A5A34); vline(img, 62, 19, 23, 0x8A5A34)
-    fill(img, 59, 21, 3, 2, 0xD0644A)
+    fill(img, 50, 25, 2, 2, K)
+    if extras:
+        line(img, 58, 15, 62, 19, 0x8A5A34); line(img, 62, 15, 58, 19, 0x8A5A34); hline(img, 58, 62, 19, 0xD0644A)
+        vline(img, 58, 19, 23, 0x8A5A34); vline(img, 62, 19, 23, 0x8A5A34); fill(img, 59, 21, 3, 2, 0xD0644A)
 OUTINGS = {'Artist Hill': outing_artist_hill, 'Boardwalk': outing_boardwalk, 'Castle Town': outing_castle_town, 'Countryside': outing_countryside, 'Garden Town': outing_garden_town, 'Launch Town': outing_launch_town, 'Metropolis': outing_metropolis, 'Music Quarter': outing_music_quarter, 'Scholar Town': outing_scholar_town, 'Studio Lot': outing_studio_lot,
            'Harbor': dock}
 
@@ -678,6 +688,10 @@ def boundary_xs(placed):
         xs.append(BOUNDARY_CLEAR if OUTING_LEFT <= x <= OUTING_RIGHT else x)
     return xs
 OUTING_LEFT, OUTING_RIGHT, BOUNDARY_CLEAR = 44, 63, 66
+GARDEN_SHIFT = 6                       # with the art garden: the spot's main piece moves right, the easel left
+def lead_of(blocks):
+    counts = {t: blocks.count(t) for t in blocks}
+    return max(counts, key=lambda t: (counts[t], -blocks[::-1].index(t)))
 # Lot centres for the blocks of Levels 4…10, filled from the middle out. A landmark takes
 # the first lot (the centre) and the block that stood there moves to the landmark's lot.
 LOTS = [70, 48, 92, 27, 113, 8, 132]
@@ -686,7 +700,8 @@ def piece_for(theme, k):
     t = THEMES[theme]
     return t['landmark'] if k == 4 else t['pieces'][k if k < 4 else k - 1]
 
-def town(blocks, night=False):
+def town(blocks, night=False, garden=False):
+    """garden: with the art garden, whose easel shares the gap left of the side path."""
     """blocks: theme names in level order (Level 4 first)."""
     def backdrop(img):
         LIGHTS.clear(); STATE['horizon'] = BASE
@@ -716,7 +731,11 @@ def town(blocks, night=False):
                                             for v, sh in ((r, 16), (g, 8), (b, 0))) + (a,)
             img.alpha_composite(layer)
         for x in boundary_xs(placed): boundary(img, x)
-        if blocks: OUTINGS[lead](img)
+        if blocks and garden and lead not in ('Harbor', 'Artist Hill'):
+            layer = Image.new('RGBA', img.size, (0, 0, 0, 0))    # main piece only, GARDEN_SHIFT right
+            OUTINGS[lead](layer, extras=False)
+            img.alpha_composite(layer.crop((0, 0, W - GARDEN_SHIFT, H)), (GARDEN_SHIFT, 0))
+        elif blocks: OUTINGS[lead](img)
     def overlay(img):
         if blocks:                                      # the side path to the spot, over the ground
             for y in range(8, 17):
@@ -726,7 +745,8 @@ def town(blocks, night=False):
                     px(img, x, y, c)
         if night:
             for x, y, c in LIGHTS: px(img, x, y, c)
-    return art.scene(True, False, night=night, backdrop=backdrop, overlay=overlay)
+    art.EASEL_LEFT[0] = 44 if garden and blocks and lead_of(blocks) not in ('Harbor', 'Artist Hill') else 49
+    return art.scene(True, garden, night=night, backdrop=backdrop, overlay=overlay)
 
 def main():
     panels = [

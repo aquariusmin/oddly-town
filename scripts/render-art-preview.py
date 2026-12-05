@@ -25,6 +25,8 @@ def snow_capped(rs):
         while n<2 and op(x,y) and g[y][x] not in 'ky': g[y][x]='*'; y+=1; n+=1
     return [''.join(r) for r in g]
 SEASON='summer'
+SEASON_PROPS = [('springTulipRows', 39, 'spring'), ('springTulipSmallRows', 134, 'spring'),
+                ('summerSunflowerRows', 40, 'summer'), ('summerDaisyRows', 134, 'summer')]
 def seasonal(rs, p, role):
     # Mirrors TownArt.seasonal: summer = base art; winter adds snow except on the ground.
     if SEASON=='summer' or role is None: return rs, p
@@ -75,6 +77,7 @@ def draw(img, rs, left, base, p=pal, only=None, role=None):
             if ch in p:
                 x=int(left)+rx; y=H-1-(int(base)+h-1-ry)
                 if 0<=x<W and 0<=y<H: img.putpixel((x,y),(p[ch]>>16,(p[ch]>>8)&255,p[ch]&255,255))
+EASEL_LEFT = [49]                      # 44 when a theme spot shares the gap (render-theme-preview.py)
 def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
     # backdrop(img): drawn behind the ground and the village; overlay(img): after the night tint.
     img=Image.new('RGBA',(W,H),(0,0,0,0))
@@ -95,7 +98,7 @@ def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
         draw(img, rows('wellRows'),62,13,role='structure')
     if activity:
         draw(img,['PP']*6,108,8,role='ground'); draw(img, rows('workshopRows'),99,13,role='structure')
-        draw(img, rows('easelRows'),49,12); draw(img, rows('flowerBedRows'),46,9)
+        draw(img, rows('easelRows'),EASEL_LEFT[0],12); draw(img, rows('flowerBedRows'),46,9)
         teal=dict(pal); teal.update({'B':0x2F7F7A,'b':0x4FA89F})
         draw(img,['PP']*6,124,8,role='ground'); draw(img, rows('readingNookRows'),118,13,teal,role='structure')
         pole=['kk']+['MM']*23; draw(img,pole,2,13); draw(img,pole,136,13)
@@ -116,6 +119,8 @@ def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
     # Default decorations: bench in spot 1, flower box in spot 3.
     draw(img,["MMMMMMMM", "mmmmmmmm", "M......M", "M......M"],30,2)
     draw(img,[".p.Y.v.", "pgYgvgp", "MMMMMMM", ".M...M."],88,2)
+    for name, left, season in SEASON_PROPS:                # TownArt.seasonProps
+        if season == SEASON: draw(img, rows(name), left, 2)
     res={'n':0x4A3326,'h':0xF1C7A0,'s':0xE07A5F,'k':0x3D405B,'e':0x2A1F26,'o':0x2A1F26}
     top=["..nnn..", ".nnheh.", "..hhh..", ".sssss.", ".hsssh.", "..sss.."]
     draw(img, outlined(top+["..k.k..",".k...k."]), 39, 6, res)

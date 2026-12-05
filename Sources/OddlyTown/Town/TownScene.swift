@@ -70,6 +70,8 @@ final class TownScene: SKScene {
 
     private var bubbleFontSize: CGFloat = 9
     private(set) var snapshot: TownSnapshot?
+    /// The art garden's easel, which steps left when a theme spot shares its gap.
+    private var easel: SKSpriteNode?
     private(set) var animating = true
 
     /// Decorative motion that loops forever: drifting clouds, swaying trees, chimney smoke,
@@ -82,6 +84,8 @@ final class TownScene: SKScene {
     /// Re-textures one seasonal sprite (ground, trees, houses, props). Nodes stay; only
     /// their textures change, once per season.
     private var seasonalSprites: [(Season) -> Void] = []
+    /// Front-strip props (`TownArt.seasonProps`) and the season each shows in.
+    private var seasonProps: [(node: SKSpriteNode, season: Season)] = []
     private(set) var season: Season = .summer
 
     /// Rain or snow: a few prebuilt particles that loop down the view. Reduce Motion hides
@@ -154,7 +158,7 @@ final class TownScene: SKScene {
             applyDecor(next.decor)
         }
         if previous?.blocks != next.blocks || previous?.backdrops != next.backdrops
-            || previous?.construction != next.construction {
+            || previous?.construction != next.construction || previous?.spotBesideGarden != next.spotBesideGarden {
             // Exactly one block more than before (a level-up): the newest, last in level order,
             // settles into place. (A landmark moves the centre block; that one just moves.)
             let appeared = animated ? previous.flatMap { old in
@@ -354,6 +358,13 @@ final class TownScene: SKScene {
         sprite(flowerTexture, left: 6, y: 2, parent: flowers)
         sprite(flowerTexture, left: 62, y: 2, parent: flowers)
 
+        // Season props on the front strip: shown only in their season.
+        for prop in TownArt.seasonProps {
+            let node = sprite(TownArt.tex(prop.name, prop.rows), left: prop.left, y: 2)
+            node.isHidden = prop.season != season
+            seasonProps.append((node, prop.season))
+        }
+
         let lamp = featureNode(.lamppost)
         sprite(TownArt.tex("lamppost", TownArt.lamppostRows), left: 95, y: 13, parent: lamp)
         lampGlows.append(glow(radius: 5, center: CGPoint(x: 96.5, y: 22.5), parent: lamp))
@@ -397,7 +408,7 @@ final class TownScene: SKScene {
 
         // Creative → art garden: flower bed and an easel.
         let garden = featureNode(.artGarden)
-        sprite(TownArt.tex("easel", TownArt.easelRows), left: 49, y: 12, parent: garden)
+        easel = sprite(TownArt.tex("easel", TownArt.easelRows), left: ThemeArt.easelLeft, y: 12, parent: garden)
         sprite(TownArt.tex("flower-bed", TownArt.flowerBedRows), left: 46, y: 9, parent: garden)
 
         // Productivity → reading nook.
@@ -665,6 +676,7 @@ final class TownScene: SKScene {
 
     private func applySeason(_ next: Season) {
         season = next
+        for (node, shownIn) in seasonProps { node.isHidden = shownIn != next }
         for retexture in seasonalSprites { retexture(next) }
         for retexture in themeSeasonal { retexture(next) }
     }
@@ -697,9 +709,10 @@ final class TownScene: SKScene {
         if let lot = next.construction, let art = ThemeArt.construction(lot: lot) {
             addThemeSprite(art, z: -31)
         }
+        easel?.position.x = next.spotBesideGarden ? ThemeArt.easelLeftBesideSpot : ThemeArt.easelLeft
         // The leading theme's spot behind the village and a side path to it from the main path.
         if let outing = next.outing {
-            if let art = ThemeArt.outing(outing) { addThemeSprite(art, z: -30.5) }
+            if let art = ThemeArt.outing(outing, besideGarden: next.spotBesideGarden) { addThemeSprite(art, z: -30.5) }
             let rows = Array(repeating: "PP", count: 9)
             let path = { (season: Season) in
                 TownArt.seasonal("outing-path", rows, palette: TownArt.palette, role: .ground, season: season)

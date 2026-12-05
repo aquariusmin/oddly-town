@@ -1,4 +1,5 @@
 import SpriteKit
+import OddlyTownCore
 
 /// All placeholder art for v0.1, drawn as original ASCII pixel maps.
 /// To swap in real art, drop `<name>.png` into Resources/Art (see README);
@@ -208,6 +209,39 @@ enum TownArt {
     static let wildflowerRows = [
         "p...Y....v...p...Y...v",
         "g...g....g...g...g...g",
+    ]
+
+    // Season props on the front strip, below the path (4d). Low (≤ 4 px) so they never hide
+    // a resident, still (no animation), and only shown in their season (`seasonProps`).
+    static let springTulipRows = [
+        "rr..YY..pp",
+        "rr..YY..pp",
+        ".g...g...g",
+        "lgl.lgl.lg",
+    ]
+    static let springTulipSmallRows = [
+        "YY.rr",
+        "YY.rr",
+        ".g..g",
+        "lgllg",
+    ]
+    static let summerSunflowerRows = [
+        "YdY..YdY",
+        ".g....g.",
+        "lgl..lgl",
+    ]
+    static let summerDaisyRows = [
+        ".c.c.",
+        "cYcYc",
+        ".g.g.",
+    ]
+    /// (rows, left, season): the big piece between decoration spots 1 and 2, the small one right
+    /// of the fence. Mirrors `SEASON_PROPS` in render-art-preview.py.
+    static let seasonProps: [(name: String, rows: [String], left: CGFloat, season: Season)] = [
+        ("spring-tulips", springTulipRows, 39, .spring),
+        ("spring-tulips-small", springTulipSmallRows, 134, .spring),
+        ("summer-sunflowers", summerSunflowerRows, 40, .summer),
+        ("summer-daisies", summerDaisyRows, 134, .summer),
     ]
 
     static let flowerBedRows = [
