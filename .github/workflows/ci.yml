@@ -71,6 +71,9 @@ jobs:
             case $name in timer*|bitmap*) { grep -Eq '^Frames +[1-9][0-9]* ticks' "$out" && ! grep -q ' 0 drawn' "$out"; } || exit 1 ;; esac
             case $name in bitmap*) grep -q '^Draw steps' "$out" && grep -q '^Sign. steps' "$out" || exit 1 ;; esac
           }
+          run default
+          # The default is the bitmap renderer: its step lines must be there.
+          grep -q '^Draw steps' build/smoke/self-measure-default.txt
           run skview ODDLY_AMBIENT_RENDERER=skview
           run timer ODDLY_AMBIENT_RENDERER=timer
           run timer-snap ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1

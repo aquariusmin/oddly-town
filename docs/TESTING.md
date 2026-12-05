@@ -183,13 +183,14 @@ for fps in 12 8 6 0; do ODDLY_AMBIENT_FPS=$fps "$APP" --measure 180; done   # �
 
 측정 중에는 마을이 화면에 보이게 두세요. 다른 창이나 전체 화면 앱에 완전히 가려지면 렌더링이 멈춰서 수치가 낮게 나옵니다.
 
-**렌더러 비교 (실험):** `ODDLY_AMBIENT_RENDERER=timer`는 SpriteKit 자체 루프 대신 자체 타이머로 `SKRenderer`를 돌립니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. `ODDLY_AMBIENT_RENDERER=bitmap`은 같은 타이머에서 SpriteKit으로 애니메이션만 진행하고, 그림은 Metal 없이 CPU가 140 × 60 아트 해상도로 합성해 레이어에 nearest로 확대해 붙입니다. 말풍선 글자만 기기 해상도로 따로 그립니다. 아트픽셀 단위로 그리므로 움직임은 Snap처럼 한 아트픽셀씩 바뀝니다. 실기기에서 더 싸다고 확인될 때까지 기본값은 예전 방식(SKView)입니다. 타이머·비트맵 렌더러로 `--measure`하면 `Frames` 줄(틱 수, 그린 프레임 수, 건너뛴 비율)과 `Main thread` 줄(단계별 시간)이 추가됩니다.
+**렌더러 비교 (실험):** `ODDLY_AMBIENT_RENDERER=timer`는 SpriteKit 자체 루프 대신 자체 타이머로 `SKRenderer`를 돌립니다. 화면 주사율마다 깨어나지 않고, 직전 프레임과 같아 보이면 그리지 않습니다. `ODDLY_AMBIENT_RENDERER=bitmap`은 같은 타이머에서 SpriteKit으로 애니메이션만 진행하고, 그림은 Metal 없이 CPU가 140 × 60 아트 해상도로 합성해 레이어에 nearest로 확대해 붙입니다. 말풍선 글자만 기기 해상도로 따로 그립니다. 아트픽셀 단위로 그리므로 움직임은 Snap처럼 한 아트픽셀씩 바뀝니다. 2026-12-05 M2 실측(낮 0.93%, 겨울 밤 0.95%, SKView 3.21%, #14)에 따라 **기본값은 비트맵 렌더러**입니다. 문제가 있으면 `ODDLY_AMBIENT_RENDERER=skview`(개발용) 또는 `defaults write <bundle id> OTAmbientRenderer skview`(일반 실행, 되돌리기는 `defaults delete <bundle id> OTAmbientRenderer`)로 SpriteKit 루프로 돌아갑니다. 환경 변수가 defaults보다 우선합니다. 타이머·비트맵 렌더러로 `--measure`하면 `Frames` 줄(틱 수, 그린 프레임 수, 건너뛴 비율)과 `Main thread` 줄(단계별 시간)이 추가됩니다.
 
 ```bash
 "$APP" --measure 180                                                    # 기본: SpriteKit 자체 루프
 ODDLY_AMBIENT_RENDERER=timer "$APP" --measure 180                       # 타이머 렌더러
 ODDLY_AMBIENT_RENDERER=timer ODDLY_AMBIENT_SNAP=1 "$APP" --measure 180  # 타이머 렌더러 + 아트픽셀 맞춤
-ODDLY_AMBIENT_RENDERER=bitmap "$APP" --measure 180                      # 비트맵 렌더러
+"$APP" --measure 180                                                    # 기본(비트맵 렌더러)
+ODDLY_AMBIENT_RENDERER=skview "$APP" --measure 180                      # SpriteKit 루프(이전 기본값)
 ODDLY_AMBIENT_RENDERER=bitmap ODDLY_BITMAP_UPLOAD=image "$APP" --measure 180  # 비트맵, 프레임마다 CGImage(#19 방식)
 ```
 
