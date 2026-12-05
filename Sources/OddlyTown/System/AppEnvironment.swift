@@ -13,6 +13,8 @@ import Foundation
 /// - `ODDLY_AMBIENT_RENDERER=timer|bitmap` draws Ambient with `AmbientRenderView` instead of
 ///   SpriteKit's own loop (`AmbientRenderer`; experimental until measured on a real Mac).
 /// - `ODDLY_AMBIENT_SNAP=1` rounds positions to whole art pixels when drawing (timer renderer only).
+/// - `ODDLY_BITMAP_UPLOAD=image` hands the bitmap renderer's frames to Core Animation as a new
+///   `CGImage` each frame instead of writing them into reused IOSurfaces (for A/B measuring).
 /// - `--render-check <folder>` draws test scenes with SpriteKit and with the bitmap renderer's
 ///   compositor, writes both and their difference as PNGs, prints a summary, and quits (`RenderCheck`).
 /// How Ambient Mode draws the town.

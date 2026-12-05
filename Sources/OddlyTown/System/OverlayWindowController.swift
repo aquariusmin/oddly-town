@@ -78,7 +78,7 @@ final class OverlayWindowController: NSObject {
             townView = view
             switch output {
             case .metal(let snaps): rendererName = snaps ? "timer, art-pixel snap" : "timer"
-            case .bitmap: rendererName = "bitmap"
+            case .bitmap: rendererName = BitmapFrameOutput.Upload.current == .image ? "bitmap, image upload" : "bitmap"
             }
         } else {
             let view = TownView(frame: frame)
@@ -161,7 +161,8 @@ final class OverlayWindowController: NSObject {
     var frameCounts: AmbientFrameCounts? {
         (townView as? AmbientRenderView).map {
             AmbientFrameCounts(ticks: $0.ticks, draws: $0.draws, updateSeconds: $0.updateSeconds,
-                               signatureSeconds: $0.signatureSeconds, drawSeconds: $0.drawSeconds)
+                               signatureSeconds: $0.signatureSeconds, drawSeconds: $0.drawSeconds,
+                               drawSteps: $0.drawSteps)
         }
     }
 

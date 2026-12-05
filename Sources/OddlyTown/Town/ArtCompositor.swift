@@ -158,6 +158,12 @@ final class ArtCompositor {
 
     /// Draws `sprites` (from `sprites(under:)`) into a fresh, transparent bitmap.
     func compose(_ sprites: [Sprite]) -> CGImage? {
+        composePixels(sprites)
+        return makeImage()
+    }
+
+    /// Draws `sprites` into `pixels` (premultiplied RGBA, top row first).
+    func composePixels(_ sprites: [Sprite]) {
         let w = width, h = height
         pixels.withUnsafeMutableBufferPointer { dst in
             dst.update(repeating: 0)
@@ -171,6 +177,11 @@ final class ArtCompositor {
                 }
             }
         }
+    }
+
+    /// The last `composePixels` as an image (copies the pixels).
+    func makeImage() -> CGImage? {
+        let w = width, h = height
         guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
         return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
                        space: CGColorSpaceCreateDeviceRGB(),
@@ -180,6 +191,26 @@ final class ArtCompositor {
 
     /// Premultiplied RGBA of the last `compose`, top row first (for `--render-check`).
     var lastPixels: [UInt8] { pixels }
+
+    /// Copies the last `composePixels` into a 32-bit buffer, top row first, as BGRA
+    /// (`swapsRedBlue`, the IOSurface layout) or RGBA.
+    func copyPixels(into base: UnsafeMutableRawPointer, bytesPerRow: Int, swapsRedBlue: Bool) {
+        let w = width
+        pixels.withUnsafeBufferPointer { src in
+            for y in 0..<height {
+                let row = base.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt8.self)
+                let start = y * w * 4
+                guard swapsRedBlue else {
+                    row.update(from: src.baseAddress! + start, count: w * 4)
+                    continue
+                }
+                for x in 0..<w {
+                    let i = start + x * 4, o = x * 4
+                    row[o] = src[i + 2]; row[o + 1] = src[i + 1]; row[o + 2] = src[i]; row[o + 3] = src[i + 3]
+                }
+            }
+        }
+    }
 
     private static func blit(_ s: Sprite, from src: UnsafeBufferPointer<UInt8>, width sw: Int, height sh: Int,
                              into dst: UnsafeMutableBufferPointer<UInt8>, width w: Int, height h: Int) {
