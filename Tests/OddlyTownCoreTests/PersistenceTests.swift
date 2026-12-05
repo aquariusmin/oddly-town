@@ -104,4 +104,18 @@ import Testing
         }
         #expect(settings.windowHeight == 240)
     }
+
+    @Test func welcomeIsShownOnceEvenToEarlierBetaUsers() throws {
+        let decoder = JSONDecoder()
+        let fresh = AppSettings()
+        #expect(!fresh.welcomeSeen)
+        #expect(!fresh.activityTrackingEnabled)    // nothing is recorded until the Welcome is answered
+        let earlierBeta = try decoder.decode(AppSettings.self,
+                                             from: Data(#"{"schemaVersion": 2, "activityTrackingEnabled": true}"#.utf8))
+        #expect(!earlierBeta.welcomeSeen)
+        #expect(earlierBeta.activityTrackingEnabled)
+        var answered = AppSettings()
+        answered.welcomeSeen = true
+        #expect(try decoder.decode(AppSettings.self, from: JSONEncoder().encode(answered)).welcomeSeen)
+    }
 }

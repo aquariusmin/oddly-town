@@ -36,11 +36,12 @@ open "/Applications/Oddly Town.app"
 
 ### 3. Using it
 
+- The first time it opens, a **Welcome** window offers two options, both ticked: letting the kind of apps you use shape the town, and opening at login. Untick what you don't want and press **Start the Town**. Nothing is recorded before you press it.
 - The town appears in the bottom-right corner. The **house icon** in the menu bar has every option.
 - **Click** the town to see its level. **Double-click** it to open Town Mode, where you can look around and decorate. **Drag** it to move it.
-- To start it at login, turn on **Settings → Startup → Open at login**.
+- You can change Open at login later in **Settings → Startup**.
 - The town grows with the time the app runs, up to 3 hours a day. From Level 4 a new building goes up behind town each level.
-- **Optional:** **Settings → Activity** lets the kind of apps you use (coding, design, chat, games, …) choose those buildings. You can also pick a theme yourself under **Next buildings**. Only total time per kind is stored, on your Mac.
+- With the first Welcome option on, the kind of apps you use (coding, design, chat, games, …) chooses those buildings. Turn it on or off in **Settings → Activity**, or pick a theme yourself under **Next buildings**. Only total time per kind is stored, on your Mac.
 
 ### Uninstall
 
@@ -90,11 +91,12 @@ open "/Applications/Oddly Town.app"
 
 ### 3. 사용하기
 
+- 처음 열면 **Welcome** 창이 두 가지를 체크된 상태로 보여줍니다. 하나는 자주 쓰는 앱 종류로 마을 모습을 정하는 기능, 다른 하나는 로그인할 때 자동 실행입니다. 원하지 않는 것은 체크를 풀고 **Start the Town**을 누르세요. 누르기 전에는 아무것도 기록하지 않습니다.
 - 마을은 화면 오른쪽 아래에 나타납니다. 모든 기능은 메뉴 막대의 **집 아이콘**에 있습니다.
 - 마을을 **클릭**하면 레벨이 보입니다. **더블클릭**하면 Town Mode가 열려서 자세히 보고 꾸밀 수 있습니다. **드래그**하면 옮겨집니다.
-- 로그인할 때 자동으로 켜려면 **Settings → Startup → Open at login**을 켭니다.
+- 자동 실행은 나중에 **Settings → Startup**에서 바꿀 수 있습니다.
 - 마을은 앱이 켜져 있는 시간만큼 자랍니다. 하루 최대 3시간까지 반영됩니다. Level 4부터는 레벨마다 마을 뒤에 건물이 하나씩 섭니다.
-- **선택 사항:** **Settings → Activity**를 켜면 자주 쓰는 앱 종류(개발, 디자인, 메신저, 게임 등)에 따라 그 건물의 모습이 정해집니다. **Next buildings**에서 테마를 직접 고를 수도 있습니다. 저장되는 것은 종류별 총 시간뿐이고, 이 Mac에만 남습니다.
+- Welcome의 첫 번째 항목을 켜 두면 자주 쓰는 앱 종류(개발, 디자인, 메신저, 게임 등)에 따라 그 건물의 모습이 정해집니다. **Settings → Activity**에서 켜고 끌 수 있습니다. **Next buildings**에서 테마를 직접 고를 수도 있습니다. 저장되는 것은 종류별 총 시간뿐이고, 이 Mac에만 남습니다.
 
 ### 지우기
 
