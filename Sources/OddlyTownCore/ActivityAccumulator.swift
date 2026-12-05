@@ -3,6 +3,14 @@ import Foundation
 public struct ActivityCredit: Equatable, Sendable {
     public let category: ActivityCategory
     public let seconds: TimeInterval
+    /// The finer kind (picks the town theme). Defaults to the category's usual kind.
+    public let kind: ActivityKind
+
+    public init(category: ActivityCategory, seconds: TimeInterval, kind: ActivityKind? = nil) {
+        self.category = category
+        self.seconds = seconds
+        self.kind = kind ?? ActivityKind.fallback(for: category)
+    }
 }
 
 /// Turns "category X became frontmost at time T" events into estimated seconds per category.
@@ -13,6 +21,7 @@ public struct ActivityCredit: Equatable, Sendable {
 public struct ActivityAccumulator: Sendable {
     public var maxCreditPerSpan: TimeInterval
     public private(set) var current: ActivityCategory?
+    public private(set) var currentKind: ActivityKind?
     public private(set) var since: Date?
 
     public init(maxCreditPerSpan: TimeInterval = 180) {
@@ -20,9 +29,12 @@ public struct ActivityAccumulator: Sendable {
     }
 
     /// The frontmost app changed. Credits the previous category and starts a new span.
-    public mutating func switchTo(_ category: ActivityCategory?, at date: Date, isIdle: Bool = false) -> ActivityCredit? {
+    /// `kind` defaults to the category's usual kind.
+    public mutating func switchTo(_ category: ActivityCategory?, kind: ActivityKind? = nil, at date: Date,
+                                  isIdle: Bool = false) -> ActivityCredit? {
         let credit = checkpoint(at: date, isIdle: isIdle)
         current = category
+        currentKind = category.map { kind ?? ActivityKind.fallback(for: $0) }
         since = category == nil ? nil : date
         return credit
     }
@@ -34,7 +46,7 @@ public struct ActivityAccumulator: Sendable {
         guard !isIdle else { return nil }
         let elapsed = min(max(0, date.timeIntervalSince(start)), maxCreditPerSpan)
         guard elapsed > 0 else { return nil }
-        return ActivityCredit(category: category, seconds: elapsed)
+        return ActivityCredit(category: category, seconds: elapsed, kind: currentKind)
     }
 
     /// Stops measuring (sleep, tracking disabled). Credits what was running.

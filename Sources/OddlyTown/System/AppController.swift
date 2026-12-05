@@ -91,7 +91,7 @@ final class AppController: NSObject {
         self.journal = journal
         self.state = loaded
         events = EventScheduler(start: Date())
-        classifier = ActivityClassifier(overrides: settings.categoryOverrides)
+        classifier = ActivityClassifier(overrides: settings.categoryOverrides, kindOverrides: settings.kindOverrides)
         model = AppModel(
             settings: settings,
             status: TownStatus(progress: engine.progress(of: loaded), remainingToday: nil,
@@ -272,11 +272,13 @@ final class AppController: NSObject {
 
     private func frontmostAppChanged(_ bundleID: String?) {
         let category = bundleID.map { classifier.category(forBundleID: $0) }
-        if let credit = accumulator.switchTo(category, at: Date()) { apply(credit) }
+        let kind = bundleID.map { classifier.kind(forBundleID: $0) }
+        if let credit = accumulator.switchTo(category, kind: kind, at: Date()) { apply(credit) }
     }
 
     private func apply(_ credit: ActivityCredit) {
-        state = engine.recordingActivity(state, category: credit.category, seconds: credit.seconds * environment.timeScale)
+        state = engine.recordingActivity(state, category: credit.category, seconds: credit.seconds * environment.timeScale,
+                                         kind: credit.kind)
     }
 
     func setTrackingEnabled(_ enabled: Bool) {
@@ -323,8 +325,8 @@ final class AppController: NSObject {
     private func settingsDidChange(from old: AppSettings, to new: AppSettings) {
         do { try settingsStore.save(new) } catch { NSLog("Oddly Town: could not save settings: %@", "\(error)") }
         overlay.apply(new)
-        if old.categoryOverrides != new.categoryOverrides {
-            classifier = ActivityClassifier(overrides: new.categoryOverrides)
+        if old.categoryOverrides != new.categoryOverrides || old.kindOverrides != new.kindOverrides {
+            classifier = ActivityClassifier(overrides: new.categoryOverrides, kindOverrides: new.kindOverrides)
         }
         if old.activityTrackingEnabled != new.activityTrackingEnabled {
             new.activityTrackingEnabled ? startTracking() : stopTracking()
@@ -531,7 +533,7 @@ final class AppController: NSObject {
         guard confirm("Erase activity history?",
                       "All saved category times are deleted. Buildings that came from activity will disappear, along with their journal lines; time-based growth is kept.",
                       action: "Erase") else { return }
-        state.activitySeconds = [:]
+        state = state.forgettingActivity()
         // Buildings that came from activity leave the journal too, so it can't hint at app use.
         let activityKeys = Set(engine.rules.activityUnlocks.map { JournalMoment.arrived($0.feature).key })
         journal.removeEntries { activityKeys.contains($0.key) }

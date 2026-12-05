@@ -33,9 +33,17 @@ public struct TownSnapshot: Equatable, Sendable {
     public var season: Season
     /// Worked out from the date, season and the town's seed (`WeatherForecast`). Never saved.
     public var weather: Weather
+    /// Back-row theme blocks as placed (`ThemePlanner.layout`).
+    public var blocks: [PlacedBlock]
+    /// Theme backdrops in drawing order (`ThemePlanner.backdrops`).
+    public var backdrops: [TownTheme]
+    /// Lot (index into `ThemePlanner.lotCenters`) of the block being built: shown once the
+    /// next level is half way. Nil when nothing is under construction.
+    public var construction: Int?
 
     public init(level: Int, features: Set<TownFeature>, phase: DayPhase, lateNight: Bool = false,
-                decor: [Int: DecorItem] = [:], season: Season = .summer, weather: Weather = .clear) {
+                decor: [Int: DecorItem] = [:], season: Season = .summer, weather: Weather = .clear,
+                blocks: [PlacedBlock] = [], backdrops: [TownTheme] = [], construction: Int? = nil) {
         self.level = level
         self.features = features
         self.phase = phase
@@ -43,6 +51,9 @@ public struct TownSnapshot: Equatable, Sendable {
         self.decor = decor
         self.season = season
         self.weather = weather
+        self.blocks = blocks
+        self.backdrops = backdrops
+        self.construction = construction
     }
 
     /// The one place real state turns into what's drawn.
@@ -50,17 +61,23 @@ public struct TownSnapshot: Equatable, Sendable {
                             seasons: SeasonSetting = .automatic) -> TownSnapshot {
         let level = engine.level(of: state)
         let season = seasons.season(at: now, calendar: calendar)
+        let building = engine.nextBlockForecast(state) != nil && engine.progress(of: state).fractionToNext >= 0.5
         return make(level: level, features: engine.unlockedFeatures(of: state), decor: state.decor,
                     phase: DayPhase.at(now, calendar: calendar), lateNight: isLateNight(now, calendar: calendar),
                     season: season,
-                    weather: WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed, calendar: calendar))
+                    weather: WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed, calendar: calendar),
+                    blocks: state.blocks, underConstruction: building)
     }
 
     public static func make(level: Int, features: Set<TownFeature>, decor: DecorLayout,
                             phase: DayPhase, lateNight: Bool, season: Season = .summer,
-                            weather: Weather = .clear) -> TownSnapshot {
-        TownSnapshot(level: level, features: features.subtracting(decor.hiddenFeatures), phase: phase,
-                     lateNight: lateNight, decor: decor.visibleItems(level: level), season: season, weather: weather)
+                            weather: Weather = .clear, blocks: [TownTheme] = [],
+                            underConstruction: Bool = false) -> TownSnapshot {
+        let layout = ThemePlanner.layout(blocks)
+        return TownSnapshot(level: level, features: features.subtracting(decor.hiddenFeatures), phase: phase,
+                            lateNight: lateNight, decor: decor.visibleItems(level: level), season: season, weather: weather,
+                            blocks: layout, backdrops: ThemePlanner.backdrops(blocks),
+                            construction: underConstruction ? ThemePlanner.nextLot(after: layout) : nil)
     }
 
     public var residentCount: Int {

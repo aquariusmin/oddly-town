@@ -1,0 +1,169 @@
+import Foundation
+
+// Town themes: Levels 4…10 each build one back-row block in the theme that led while the
+// town was at the level before. Design: docs/DESIGN-TOWN-THEMES.md.
+//
+// Privacy: like `ActivityCategory`, only these coarse buckets and their seconds are stored.
+
+/// What kind of app was in front, a little finer than `ActivityCategory`. Picks the theme.
+public enum ActivityKind: String, Codable, CaseIterable, CodingKeyRepresentable, Sendable {
+    case work, code, design, video, music, worlds, study, plan, chat, play
+    /// No theme: what a browser was used for isn't known.
+    case browser
+    /// No theme: everything not in the table.
+    case other
+
+    /// The theme this kind builds; nil for the neutral kinds.
+    public var theme: TownTheme? {
+        switch self {
+        case .work: return .metropolis
+        case .code: return .launchTown
+        case .design: return .artistHill
+        case .video: return .studioLot
+        case .music: return .musicQuarter
+        case .worlds: return .castleTown
+        case .study: return .scholarTown
+        case .plan: return .gardenTown
+        case .chat: return .harbor
+        case .play: return .boardwalk
+        case .browser, .other: return nil
+        }
+    }
+
+    /// The kind assumed for time that only has a category (older saves, category overrides).
+    public static func fallback(for category: ActivityCategory) -> ActivityKind {
+        switch category {
+        case .development: return .code
+        case .creative: return .design
+        case .productivity: return .work
+        case .entertainment: return .play
+        case .other: return .other
+        }
+    }
+}
+
+public enum TownTheme: String, Codable, CaseIterable, Sendable {
+    case metropolis, launchTown, artistHill, studioLot, musicQuarter, castleTown
+    case scholarTown, gardenTown, harbor, boardwalk, countryside
+
+    public var displayName: String {
+        switch self {
+        case .metropolis: return "Metropolis"
+        case .launchTown: return "Launch Town"
+        case .artistHill: return "Artist Hill"
+        case .studioLot: return "Studio Lot"
+        case .musicQuarter: return "Music Quarter"
+        case .castleTown: return "Castle Town"
+        case .scholarTown: return "Scholar Town"
+        case .gardenTown: return "Garden Town"
+        case .harbor: return "Harbor"
+        case .boardwalk: return "Boardwalk"
+        case .countryside: return "Countryside"
+        }
+    }
+
+    /// Its backdrop is water, drawn first so other backdrops sit beyond it.
+    public var hasSea: Bool { self == .harbor || self == .boardwalk }
+}
+
+/// One back-row block as it's drawn.
+public struct PlacedBlock: Equatable, Sendable {
+    /// Index into `ThemePlanner.lotCenters`.
+    public var lot: Int
+    public var theme: TownTheme
+    /// 0 for the theme's first block, 1 for its second, …
+    public var index: Int
+    /// The theme's 5th block, moved to the centre lot.
+    public var isLandmark: Bool { index == ThemePlanner.landmarkIndex }
+    /// How many blocks the theme has in the whole town (some pieces grow with it).
+    public var tier: Int
+
+    public init(lot: Int, theme: TownTheme, index: Int, tier: Int) {
+        self.lot = lot
+        self.theme = theme
+        self.index = index
+        self.tier = tier
+    }
+}
+
+/// Pure rules for choosing and placing blocks.
+public enum ThemePlanner {
+    /// The first level that builds a block.
+    public static let firstBlockLevel = 4
+    /// Back-row lot centres in art pixels, filled from the middle out.
+    public static let lotCenters = [70, 48, 92, 27, 113, 8, 132]
+    /// A theme's 5th block (index 4) is its landmark.
+    public static let landmarkIndex = 4
+    /// Below this share of the level's growth time spent in themed apps, the block is Countryside.
+    public static let minimumThemedShare = 0.25
+    /// A theme's backdrop shows once it has this many blocks.
+    public static let backdropMinimum = 2
+
+    /// The theme a level-up builds, from the time per kind during the level that just ended.
+    /// `growth` is the town time credited during that level; `previous` breaks ties.
+    public static func theme(window: [ActivityKind: TimeInterval], growth: TimeInterval,
+                             previous: TownTheme?) -> TownTheme {
+        lead(window: window, growth: growth, previous: previous)?.theme ?? .countryside
+    }
+
+    /// The leading theme and its share of themed time, or nil when the block would be Countryside.
+    public static func lead(window: [ActivityKind: TimeInterval], growth: TimeInterval,
+                            previous: TownTheme?) -> (theme: TownTheme, share: Double)? {
+        var perTheme: [TownTheme: TimeInterval] = [:]
+        for (kind, seconds) in window where seconds.isFinite && seconds > 0 {
+            if let theme = kind.theme { perTheme[theme, default: 0] += seconds }
+        }
+        let themed = perTheme.values.reduce(0, +)
+        guard themed > 0, themed >= max(0, growth) * minimumThemedShare else { return nil }
+        let best = perTheme.values.max() ?? 0
+        let tied = TownTheme.allCases.filter { perTheme[$0] == best }
+        let winner = previous.flatMap { tied.contains($0) ? $0 : nil } ?? tied[0]
+        return (winner, best / themed)
+    }
+
+    /// Where each block goes, in level order. A landmark takes the centre lot and the block
+    /// that was there moves to the landmark's lot.
+    public static func layout(_ blocks: [TownTheme]) -> [PlacedBlock] {
+        let shown = Array(blocks.prefix(lotCenters.count))
+        var seen: [TownTheme: Int] = [:]
+        var placed: [PlacedBlock] = []
+        for (i, theme) in shown.enumerated() {
+            let index = seen[theme, default: 0]
+            seen[theme] = index + 1
+            placed.append(PlacedBlock(lot: i, theme: theme, index: index, tier: 0))
+        }
+        for i in placed.indices { placed[i].tier = seen[placed[i].theme] ?? 0 }
+        if let landmark = placed.firstIndex(where: \.isLandmark), landmark != 0 {
+            placed[0].lot = placed[landmark].lot
+            placed[landmark].lot = 0
+        }
+        return placed
+    }
+
+    /// The lot the next block will take, or nil when all lots are built.
+    public static func nextLot(after layout: [PlacedBlock]) -> Int? {
+        let taken = Set(layout.map(\.lot))
+        return lotCenters.indices.first { !taken.contains($0) }
+    }
+
+    /// Themes whose backdrop shows, in drawing order: water first, the leading theme last.
+    public static func backdrops(_ blocks: [TownTheme]) -> [TownTheme] {
+        let shown = Array(blocks.prefix(lotCenters.count))
+        var counts: [TownTheme: Int] = [:]
+        for theme in shown { counts[theme, default: 0] += 1 }
+        guard let lead = leadingTheme(shown) else { return [] }
+        var firstSeen: [TownTheme] = []
+        for theme in shown where !firstSeen.contains(theme) { firstSeen.append(theme) }
+        let eligible = firstSeen.filter { counts[$0, default: 0] >= backdropMinimum }
+        return eligible.filter(\.hasSea) + eligible.filter { !$0.hasSea && $0 != lead }
+            + (eligible.contains(lead) && !lead.hasSea ? [lead] : [])
+    }
+
+    /// The theme with the most blocks; ties go to the one built most recently.
+    public static func leadingTheme(_ blocks: [TownTheme]) -> TownTheme? {
+        var counts: [TownTheme: Int] = [:]
+        for theme in blocks { counts[theme, default: 0] += 1 }
+        let best = counts.values.max() ?? 0
+        return blocks.last { counts[$0] == best }
+    }
+}

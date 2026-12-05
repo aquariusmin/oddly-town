@@ -38,14 +38,62 @@ public struct GrowthEngine: Sendable {
         }
         next.growthSeconds += credited
         next.growthSecondsOnCapDay += credited
+        next.levelGrowthSeconds += credited
+        return buildingBlocks(next)
+    }
+
+    /// `kind` defaults to the category's usual kind.
+    public func recordingActivity(_ state: TownState, category: ActivityCategory, seconds: TimeInterval,
+                                  kind: ActivityKind? = nil) -> TownState {
+        guard seconds.isFinite, seconds > 0 else { return state }
+        var next = state
+        let kind = kind ?? ActivityKind.fallback(for: category)
+        next.activitySeconds[category, default: 0] += seconds
+        next.kindSeconds[kind, default: 0] += seconds
+        next.levelKindSeconds[kind, default: 0] += seconds
         return next
     }
 
-    public func recordingActivity(_ state: TownState, category: ActivityCategory, seconds: TimeInterval) -> TownState {
-        guard seconds.isFinite, seconds > 0 else { return state }
+    // MARK: Theme blocks
+
+    /// How many blocks a town at `level` has.
+    public func blockCount(forLevel level: Int) -> Int {
+        max(0, min(level, rules.maxLevel) - ThemePlanner.firstBlockLevel + 1)
+    }
+
+    /// Adds the blocks for levels reached but not yet built, then starts a new window.
+    /// Several levels at once (a long-running town meeting the new rules) share one window.
+    /// A town that has never recorded a kind (saved before 0.4) uses its category totals.
+    public func buildingBlocks(_ state: TownState) -> TownState {
+        let wanted = blockCount(forLevel: level(of: state))
+        guard state.blocks.count < wanted else { return state }
         var next = state
-        next.activitySeconds[category, default: 0] += seconds
+        let migrating = state.blocks.isEmpty && state.kindSeconds.isEmpty
+        var window = state.levelKindSeconds
+        var growth = state.levelGrowthSeconds
+        if migrating {
+            window = [:]
+            for (category, seconds) in state.activitySeconds {
+                window[ActivityKind.fallback(for: category), default: 0] += seconds
+            }
+            growth = state.growthSeconds
+        }
+        while next.blocks.count < wanted {
+            next.blocks.append(ThemePlanner.theme(window: window, growth: growth, previous: next.blocks.last))
+        }
+        next.levelKindSeconds = [:]
+        next.levelGrowthSeconds = 0
         return next
+    }
+
+    /// The theme the next block would get if the level ended now, with its share of themed
+    /// time (nil share = Countryside). Nil at max level or when these rules build no blocks.
+    public func nextBlockForecast(_ state: TownState) -> (theme: TownTheme, share: Double?)? {
+        let level = level(of: state)
+        guard level < rules.maxLevel, blockCount(forLevel: level + 1) > state.blocks.count else { return nil }
+        let lead = ThemePlanner.lead(window: state.levelKindSeconds, growth: state.levelGrowthSeconds,
+                                     previous: state.blocks.last)
+        return (lead?.theme ?? .countryside, lead?.share)
     }
 
     public func level(of state: TownState) -> Int {
