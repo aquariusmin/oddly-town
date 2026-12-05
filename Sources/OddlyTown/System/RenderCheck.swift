@@ -43,6 +43,7 @@ enum RenderCheck {
             ("theme-metropolis-l7", themed(Array(repeating: .metropolis, count: 4))),
             ("theme-metropolis-night", themed(Array(repeating: .metropolis, count: 7), .night)),
             ("theme-mixed-city-harbor", themed(mixed)),
+            ("theme-mixed-boundaries", themed([.metropolis, .harbor, .gardenTown, .castleTown, .boardwalk, .harbor])),
             ("theme-countryside-winter", themed(Array(repeating: .countryside, count: 7), season: .winter)),
         ]
         for theme in TownTheme.allCases {

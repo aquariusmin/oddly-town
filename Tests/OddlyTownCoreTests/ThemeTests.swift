@@ -308,6 +308,23 @@ import Testing
         #expect(JournalMoment.outing(.harbor).key == "outing:harbor")
     }
 
+    @Test func cypressesStandWhereThemesMeet() {
+        let b = ThemePlanner.boundaries
+        #expect(b(ThemePlanner.layout([])).isEmpty)
+        #expect(b(ThemePlanner.layout(Array(repeating: .metropolis, count: 7))).isEmpty)
+        // Lots 70 | 48: the midpoint 59 is on the side path's spot, so it moves behind the well.
+        #expect(b(ThemePlanner.layout([.metropolis, .harbor])) == [ThemePlanner.boundaryClear])
+        // Left to right: 27|48 (Garden|Harbor), 48|70 (Harbor|Metropolis), 70|92 (Metropolis|Garden).
+        #expect(b(ThemePlanner.layout([.metropolis, .harbor, .gardenTown, .gardenTown])) == [37, 66, 81])
+        // Harbor in the centre (70) between Metropolis at 48 and 92: one pair on each side.
+        #expect(b(ThemePlanner.layout([.harbor, .metropolis, .metropolis])) == [ThemePlanner.boundaryClear, 81])
+        // Neighbours of the same theme don't get one: Harbor 48 | Harbor 70 | Metropolis 92.
+        #expect(b(ThemePlanner.layout([.harbor, .harbor, .metropolis])) == [81])
+        for x in b(ThemePlanner.layout([.metropolis, .harbor, .castleTown, .boardwalk, .studioLot, .countryside, .harbor])) {
+            #expect(!ThemePlanner.outingSpan.contains(x))
+        }
+    }
+
     @Test func kindOverridesDecode() throws {
         let json = Data(#"{"kindOverrides":{"com.example.a":"music","com.example.b":"nonsense"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: json)
