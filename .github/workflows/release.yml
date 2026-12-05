@@ -74,6 +74,8 @@ jobs:
           can't check it for malware. Follow [the install guide](https://github.com/${{ github.repository }}/blob/main/docs/INSTALL.md)
           ([한국어](https://github.com/${{ github.repository }}/blob/main/docs/INSTALL.md#한국어)) — it takes one extra click in System Settings.
 
+          About: https://www.abovemin.com/oddly-town · Support: https://ko-fi.com/oddlytown
+
           Changes: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$tag/CHANGELOG.md)
 
           SHA-256: \`$sha\`

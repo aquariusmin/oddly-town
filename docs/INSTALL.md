@@ -50,6 +50,8 @@ Quit from the menu-bar icon (**Quit Oddly Town**). Then delete **Oddly Town.app*
 
 Bugs, ideas and screenshots are welcome in [GitHub Issues](https://github.com/aquariusmin/oddly-town/issues).
 
+More about the project: [abovemin.com/oddly-town](https://www.abovemin.com/oddly-town).
+
 If you'd like to help, [support Oddly Town on Ko-fi](https://ko-fi.com/oddlytown) (also in the menu-bar icon → **Support Oddly Town on Ko-fi…**). Donations go first to the Apple Developer Program ($99/year), so future builds open without the extra step above.
 
 ---
@@ -101,5 +103,7 @@ open "/Applications/Oddly Town.app"
 ### 의견 보내기와 후원
 
 버그, 아이디어, 스크린샷은 [GitHub Issues](https://github.com/aquariusmin/oddly-town/issues)에 남겨주세요.
+
+프로젝트 소개: [abovemin.com/oddly-town](https://www.abovemin.com/oddly-town)
 
 도와주고 싶다면 [Ko-fi로 후원](https://ko-fi.com/oddlytown)할 수 있습니다. 메뉴 막대 아이콘 → **Support Oddly Town on Ko-fi…**에도 있습니다. 후원금은 먼저 Apple 개발자 등록(연 $99)에 써서, 다음 빌드부터는 위의 "그래도 열기" 단계 없이 열리게 합니다.
