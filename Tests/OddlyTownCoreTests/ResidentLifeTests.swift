@@ -147,30 +147,44 @@ import Testing
         #expect(simulate(context(.day), seed: 42) == simulate(context(.day), seed: 42))
     }
 
-    // MARK: Harbor jetty
+    // MARK: Theme spot (the leading theme's outing)
 
-    @Test func jettyVisitsNeedAHarborBlock() {
+    @Test func outingsNeedATheme() {
         let without = simulate(context(.day))
-        #expect(!without.contains { $0.activity == .visitingDock })
+        #expect(!without.contains { $0.activity == .onOuting })
         var ctx = context(.day)
-        ctx.hasDock = true
+        ctx.outing = .harbor
         let with = simulate(ctx)
-        let visits = with.filter { $0.activity == .visitingDock }
+        let visits = with.filter { $0.activity == .onOuting }
         #expect(!visits.isEmpty)
-        #expect(visits.allSatisfy { $0.spot == .dock })
+        #expect(visits.allSatisfy { $0.spot == .outing })
     }
 
-    @Test func nobodyVisitsTheJettyAtNight() {
+    @Test func nobodyGoesOutAtNight() {
         var ctx = context(.night)
-        ctx.hasDock = true
-        #expect(!simulate(ctx).contains { $0.activity == .visitingDock })
+        ctx.outing = .metropolis
+        #expect(!simulate(ctx).contains { $0.activity == .onOuting })
     }
 
-    @Test func snapshotWithAHarborBlockHasTheJetty() {
+    @Test func theLeadingThemeHasTheSpot() {
         func town(_ blocks: [TownTheme]) -> TownSnapshot {
             TownSnapshot.make(level: 4, features: [], decor: DecorLayout(), phase: .day, lateNight: false, blocks: blocks)
         }
-        #expect(LifeContext(snapshot: town([.metropolis, .harbor])).hasDock)
-        #expect(!LifeContext(snapshot: town([.metropolis])).hasDock)
+        #expect(town([]).outing == nil)
+        #expect(town([.harbor]).outing == .harbor)
+        #expect(LifeContext(snapshot: town([.metropolis, .harbor, .metropolis])).outing == .metropolis)
+        // A tie goes to the theme built most recently.
+        #expect(town([.metropolis, .harbor]).outing == .harbor)
+        // Five of one theme: the landmark swap doesn't change who leads.
+        #expect(town([.countryside, .gardenTown, .gardenTown, .gardenTown, .gardenTown, .gardenTown]).outing == .gardenTown)
+    }
+
+    @Test func theSpotNamesWhatResidentsDo() {
+        #expect(ResidentActivity.onOuting.displayName(outing: .countryside) == "Feeding the hens")
+        #expect(ResidentActivity.onOuting.displayName(outing: nil) == "Out and about")
+        #expect(ResidentActivity.walking.displayName(outing: .harbor) == "Taking a stroll")
+        for theme in TownTheme.allCases {
+            #expect(!theme.outing.place.isEmpty && !theme.outing.doing.isEmpty)
+        }
     }
 }

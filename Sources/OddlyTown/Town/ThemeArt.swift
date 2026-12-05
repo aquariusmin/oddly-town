@@ -282,21 +282,85 @@ enum ThemeArt {
         }
     }
 
-    /// The harbor jetty behind the village: a water inlet, a rowboat and a short jetty, at
-    /// the end of a side path off the main path (`dockPathX`). Shown with any Harbor block.
-    static func dock() -> ThemeSprite? {
-        cached("theme-dock", snows: false) { c in
-            let plank: UInt32 = 0xB57D4C, plankD: UInt32 = 0x8A5A34, water: UInt32 = 0x5DA9D6
-            for y in 16..<21 { c.hline(44, 63, y, water) }
-            c.hline(44, 63, 20, 0x8CC8E8); c.hline(47, 49, 18, 0xBFE3F5); c.hline(60, 62, 19, 0xBFE3F5)
-            c.fill(54, 17, 9, 2, plank); c.hline(54, 62, 19, plankD)
-            for x in [54, 58, 62] { c.vline(x, 15, 16, plankD) }
-            c.vline(62, 19, 22, C.k); c.px(62, 22, plankD)
-            c.hline(45, 51, 18, C.k); c.hline(46, 50, 17, 0xD0644A); c.hline(47, 49, 16, C.k)
+    /// The leading theme's spot behind the village (`TownSnapshot.outing`), at the end of a side
+    /// path off the main path (`outingPathX`): the harbor jetty, a bus stop, a hen coop, …
+    /// The main piece sits between the tree and the path; a small extra stands right of the
+    /// path, clear of the well. Mirrors `OUTINGS` in render-theme-preview.py.
+    static func outing(_ theme: TownTheme) -> ThemeSprite? {
+        cached("theme-outing-\(theme.rawValue)", snows: theme != .harbor) { c in
+            switch theme {
+            case .harbor:
+                // Water inlet, rowboat and a short jetty.
+                let plank: UInt32 = 0xB57D4C, plankD: UInt32 = 0x8A5A34, water: UInt32 = 0x5DA9D6
+                for y in 16..<21 { c.hline(44, 63, y, water) }
+                c.hline(44, 63, 20, 0x8CC8E8); c.hline(47, 49, 18, 0xBFE3F5); c.hline(60, 62, 19, 0xBFE3F5)
+                c.fill(54, 17, 9, 2, plank); c.hline(54, 62, 19, plankD)
+                for x in [54, 58, 62] { c.vline(x, 15, 16, plankD) }
+                c.vline(62, 19, 22, C.k); c.px(62, 22, plankD)
+                c.hline(45, 51, 18, C.k); c.hline(46, 50, 17, 0xD0644A); c.hline(47, 49, 16, C.k)
+            case .artistHill:
+                c.fill(45, 15, 17, 7, 0xF3E6C8); c.hline(44, 62, 22, C.k); c.vline(44, 15, 21, C.k)
+                c.vline(62, 15, 21, C.k); c.fill(46, 17, 4, 3, 0xF29AB5); c.fill(51, 18, 3, 3, 0xF6D55C)
+                c.fill(55, 16, 3, 3, 0x5B8FD0); c.fill(59, 18, 2, 2, 0x63A84C); c.line(45, 16, 49, 20, 0x9B6BD3)
+                c.line(56, 20, 61, 16, 0xD0644A)
+            case .boardwalk:
+                c.fill(46, 16, 9, 5, 0xEDE7DA); c.hline(46, 54, 19, 0xF29AB5); c.hline(46, 54, 21, C.k)
+                c.fill(47, 15, 2, 2, C.k); c.fill(52, 15, 2, 2, C.k); c.vline(50, 22, 27, C.k); c.px(47, 22, 0xF2A541)
+                c.px(47, 23, 0xF29AB5); c.px(48, 22, 0xF2A541); c.px(48, 23, 0xF6D55C); c.hline(45, 55, 27, 0xF29AB5)
+                c.hline(46, 54, 28, 0xF3E6C8); c.hline(47, 53, 29, 0xF29AB5); c.hline(48, 52, 30, C.k)
+            case .castleTown:
+                c.vline(47, 15, 24, 0x8A5A34); c.vline(54, 15, 24, 0x8A5A34); c.fill(47, 19, 8, 6, 0xB57D4C)
+                c.hline(46, 55, 25, C.k); c.hline(47, 54, 26, 0x9C3D2E); c.fill(48, 21, 2, 3, 0xF3E6C8)
+                c.fill(51, 20, 2, 3, 0xF3E6C8); c.px(49, 23, 0xD0644A); c.px(52, 22, 0xD0644A); c.vline(58, 15, 27, C.k)
+                c.fill(59, 23, 3, 3, 0x5B7FC4); c.px(62, 24, 0x5B7FC4)
+            case .countryside:
+                c.vline(48, 15, 15, C.k); c.vline(53, 15, 15, C.k); c.fill(47, 16, 8, 5, 0xD0644A)
+                c.vline(46, 16, 20, C.k); c.vline(55, 16, 20, C.k); c.fill(50, 16, 2, 3, C.k)
+                c.hline(46, 55, 21, 0x8A5A34); c.hline(47, 54, 22, 0x8A5A34); c.hline(48, 53, 23, 0x8A5A34)
+                c.hline(49, 52, 24, C.k); c.fill(59, 16, 3, 2, 0xEDE7DA); c.px(58, 17, 0xEDE7DA); c.px(58, 18, 0xD0644A)
+                c.px(57, 17, 0xF2A541); c.px(60, 15, 0xF2A541)
+            case .gardenTown:
+                c.fill(59, 15, 3, 3, 0x5B8FD0); c.hline(59, 61, 18, C.k); c.px(58, 17, 0x5B8FD0); c.px(62, 17, 0x6C7F99)
+                c.fill(45, 15, 12, 3, 0x8A5A34); c.fill(46, 16, 10, 2, 0x6B4A3A); c.px(47, 18, 0x63A84C)
+                c.px(47, 19, 0x8FC85A); c.px(46, 19, 0x63A84C); c.px(50, 18, 0x63A84C); c.px(50, 19, 0x8FC85A)
+                c.px(49, 19, 0x63A84C); c.px(53, 18, 0x63A84C); c.px(53, 19, 0x8FC85A); c.px(52, 19, 0x63A84C)
+                c.vline(56, 18, 21, 0x8A5A34); c.px(56, 21, 0xF3E6C8)
+            case .launchTown:
+                c.fill(46, 15, 10, 2, 0xA4A9AE); c.hline(46, 55, 17, C.k); c.vline(53, 18, 27, 0x6C7F99)
+                c.fill(50, 19, 2, 7, 0xEDE7DA); c.vline(49, 20, 25, C.k); c.px(50, 26, 0xD0644A); c.px(51, 26, 0xD0644A)
+                c.px(50, 27, C.k); c.px(49, 19, 0xD0644A); c.px(52, 19, 0xD0644A); c.hline(50, 51, 22, 0xD0644A)
+                c.fill(58, 15, 3, 4, 0x8FA3BD); c.hline(58, 60, 19, C.k); c.px(59, 17, 0xE0574A)
+            case .metropolis:
+                c.fill(47, 17, 8, 6, 0x9CCBE8); c.vline(46, 15, 24, C.k); c.vline(55, 15, 24, C.k)
+                c.hline(45, 56, 25, C.k); c.hline(46, 55, 24, 0x8FA3BD); c.hline(47, 54, 17, 0xB57D4C)
+                c.px(48, 16, C.k); c.px(53, 16, C.k); c.fill(52, 18, 2, 4, 0xF6D55C); c.vline(59, 15, 22, 0x6C7F99)
+                c.fill(58, 23, 3, 3, 0x5B8FD0); c.px(59, 24, 0xEDE7DA)
+            case .musicQuarter:
+                c.fill(46, 15, 9, 8, 0x6B4A3A); c.vline(45, 15, 23, C.k); c.vline(55, 15, 23, C.k)
+                c.hline(45, 55, 23, C.k); c.hline(46, 54, 24, 0x8A5A34); c.hline(46, 54, 19, 0xEDE7DA)
+                c.px(47, 19, C.k); c.px(49, 19, C.k); c.px(52, 19, C.k); c.fill(48, 21, 5, 1, 0xF3E6C8)
+                c.vline(51, 26, 28, C.k); c.px(50, 26, C.k); c.px(52, 28, C.k); c.fill(58, 15, 5, 1, C.k)
+                c.fill(59, 16, 3, 1, C.k); c.px(60, 17, 0xD0644A)
+            case .scholarTown:
+                c.fill(45, 18, 11, 1, 0x8A5A34); c.vline(46, 15, 17, 0x8A5A34); c.vline(54, 15, 17, 0x8A5A34)
+                c.fill(46, 19, 2, 3, 0xD0644A); c.fill(48, 19, 1, 4, 0x5B8FD0); c.fill(49, 19, 2, 3, 0x63A84C)
+                c.fill(52, 19, 3, 2, 0xF6D55C); c.fill(52, 21, 3, 1, 0x9B6BD3); c.vline(45, 19, 25, 0x8A5A34)
+                c.vline(55, 19, 25, 0x8A5A34); c.hline(44, 56, 26, C.k); c.px(44, 25, 0xD0644A); c.px(45, 25, 0xD0644A)
+                c.px(46, 25, 0xF3E6C8); c.px(47, 25, 0xF3E6C8); c.px(48, 25, 0xD0644A); c.px(49, 25, 0xD0644A)
+                c.px(50, 25, 0xF3E6C8); c.px(51, 25, 0xF3E6C8); c.px(52, 25, 0xD0644A); c.px(53, 25, 0xD0644A)
+                c.px(54, 25, 0xF3E6C8); c.px(55, 25, 0xF3E6C8); c.px(56, 25, 0xD0644A); c.line(58, 15, 60, 20, 0x8A5A34)
+                c.line(62, 15, 60, 20, 0x8A5A34); c.fill(59, 17, 3, 2, 0xF3E6C8)
+            case .studioLot:
+                c.line(47, 15, 49, 20, C.k); c.line(51, 15, 49, 20, C.k); c.vline(49, 15, 20, C.k)
+                c.fill(47, 21, 6, 4, 0x2E2A30); c.fill(45, 22, 2, 2, 0x6C7F99); c.fill(47, 25, 2, 2, C.k)
+                c.fill(50, 25, 2, 2, C.k); c.line(58, 15, 62, 19, 0x8A5A34); c.line(62, 15, 58, 19, 0x8A5A34)
+                c.hline(58, 62, 19, 0xD0644A); c.vline(58, 19, 23, 0x8A5A34); c.vline(62, 19, 23, 0x8A5A34)
+                c.fill(59, 21, 3, 2, 0xD0644A)
+            }
         }
     }
-    /// Left edge of the 2-pixel side path to the jetty; residents stand at its top.
-    static let dockPathX = 56
+    /// Left edge of the 2-pixel side path to the theme spot; residents stand at its top.
+    static let outingPathX = 56
 
     // MARK: Dispatch
 

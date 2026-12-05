@@ -64,6 +64,24 @@ public enum TownTheme: String, Codable, CaseIterable, Sendable {
 
     /// Its backdrop is water, drawn first so other backdrops sit beyond it.
     public var hasSea: Bool { self == .harbor || self == .boardwalk }
+
+    /// The theme's spot at the end of the side path, while it leads (`TownSnapshot.outing`):
+    /// (the place, what a resident there is doing).
+    public var outing: (place: String, doing: String) {
+        switch self {
+        case .metropolis: return ("a bus stop", "Waiting for the bus")
+        case .launchTown: return ("a model rocket pad", "Checking the model rocket")
+        case .artistHill: return ("a painted wall", "Looking at the mural")
+        case .studioLot: return ("a little film set", "Watching a shoot")
+        case .musicQuarter: return ("a street piano", "Playing the street piano")
+        case .castleTown: return ("a quest board", "Reading the quest board")
+        case .scholarTown: return ("a book stall", "Browsing the book stall")
+        case .gardenTown: return ("an allotment", "Tending the allotment")
+        case .harbor: return ("a little jetty", "At the jetty")
+        case .boardwalk: return ("an ice-cream cart", "At the ice-cream cart")
+        case .countryside: return ("a hen coop", "Feeding the hens")
+        }
+    }
 }
 
 /// One back-row block as it's drawn.

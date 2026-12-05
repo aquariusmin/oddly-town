@@ -34,7 +34,8 @@ enum RenderCheck {
         let villageFeatures: Set<TownFeature> = levelTwo.union([.secondHouse, .well, .thirdResident])
         func themed(_ blocks: [TownTheme], _ phase: DayPhase = .day, season: Season = .summer) -> TownSnapshot {
             TownSnapshot(level: 3 + blocks.count, features: villageFeatures, phase: phase, season: season,
-                         blocks: ThemePlanner.layout(blocks), backdrops: ThemePlanner.backdrops(blocks))
+                         blocks: ThemePlanner.layout(blocks), backdrops: ThemePlanner.backdrops(blocks),
+                         outing: ThemePlanner.leadingTheme(blocks))
         }
         let mixed: [TownTheme] = [.metropolis, .metropolis, .harbor, .metropolis, .harbor, .metropolis, .metropolis]
         var themeTowns: [(String, TownSnapshot)] = [

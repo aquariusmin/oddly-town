@@ -291,6 +291,23 @@ import Testing
         }
     }
 
+    @Test func journalNotesANewThemeSpot() {
+        var watcher = JournalWatcher()
+        func outings(_ blocks: [TownTheme]) -> [JournalMoment] {
+            watcher.changes(level: 3 + blocks.count, unlocked: [], weather: .clear, snowedThisSeason: false, blocks: blocks)
+                .filter { if case .outing = $0 { return true } else { return false } }
+        }
+        #expect(outings([]).isEmpty)                                   // first call only primes the watcher
+        #expect(outings([.metropolis]) == [.outing(.metropolis)])      // Level 4: the first block leads
+        #expect(outings([.metropolis, .metropolis]).isEmpty)           // same lead
+        #expect(outings([.metropolis, .metropolis, .harbor]).isEmpty)
+        #expect(outings([.metropolis, .metropolis, .harbor, .harbor]) == [.outing(.harbor)])   // tie: newest
+        #expect(JournalMoment.outing(.harbor).text(names: [], variant: 0)
+                == "A new path leads to a little jetty behind the houses.")
+        #expect(JournalMoment.outing(.harbor).isMilestone)
+        #expect(JournalMoment.outing(.harbor).key == "outing:harbor")
+    }
+
     @Test func kindOverridesDecode() throws {
         let json = Data(#"{"kindOverrides":{"com.example.a":"music","com.example.b":"nonsense"}}"#.utf8)
         let settings = try JSONDecoder().decode(AppSettings.self, from: json)

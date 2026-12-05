@@ -21,8 +21,8 @@ enum TownSelection: Equatable {
 final class TownScene: SKScene {
     static let artSize = CGSize(width: 140, height: 60)
     static let pathY: CGFloat = 6
-    /// Where a resident stands at the harbor jetty, at the top of its side path.
-    static let dockY: CGFloat = 13
+    /// Where a resident stands at the theme spot, at the top of its side path.
+    static let outingY: CGFloat = 13
 
     let interactive: Bool
     private(set) var pixelScale: Int
@@ -694,14 +694,14 @@ final class TownScene: SKScene {
         if let lot = next.construction, let art = ThemeArt.construction(lot: lot) {
             addThemeSprite(art, z: -31)
         }
-        // Harbor: a jetty behind the village and a side path to it from the main path.
-        if next.blocks.contains(where: { $0.theme == .harbor }) {
-            if let art = ThemeArt.dock() { addThemeSprite(art, z: -30.5) }
+        // The leading theme's spot behind the village and a side path to it from the main path.
+        if let outing = next.outing {
+            if let art = ThemeArt.outing(outing) { addThemeSprite(art, z: -30.5) }
             let rows = Array(repeating: "PP", count: 9)
             let path = { (season: Season) in
-                TownArt.seasonal("dock-path", rows, palette: TownArt.palette, role: .ground, season: season)
+                TownArt.seasonal("outing-path", rows, palette: TownArt.palette, role: .ground, season: season)
             }
-            let node = sprite(path(season), left: CGFloat(ThemeArt.dockPathX), y: 8, z: -10, parent: themeLayer)
+            let node = sprite(path(season), left: CGFloat(ThemeArt.outingPathX), y: 8, z: -10, parent: themeLayer)
             node.color = currentTint.0
             node.colorBlendFactor = currentTint.1
             themeSeasonal.append { node.texture = path($0) }

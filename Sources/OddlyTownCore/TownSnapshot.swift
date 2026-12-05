@@ -40,10 +40,14 @@ public struct TownSnapshot: Equatable, Sendable {
     /// Lot (index into `ThemePlanner.lotCenters`) of the block being built: shown once the
     /// next level is half way. Nil when nothing is under construction.
     public var construction: Int?
+    /// The leading theme (`ThemePlanner.leadingTheme`): its spot is at the end of a side path
+    /// behind the village and residents walk there. One per town, so the village stays quiet.
+    public var outing: TownTheme?
 
     public init(level: Int, features: Set<TownFeature>, phase: DayPhase, lateNight: Bool = false,
                 decor: [Int: DecorItem] = [:], season: Season = .summer, weather: Weather = .clear,
-                blocks: [PlacedBlock] = [], backdrops: [TownTheme] = [], construction: Int? = nil) {
+                blocks: [PlacedBlock] = [], backdrops: [TownTheme] = [], construction: Int? = nil,
+                outing: TownTheme? = nil) {
         self.level = level
         self.features = features
         self.phase = phase
@@ -54,6 +58,7 @@ public struct TownSnapshot: Equatable, Sendable {
         self.blocks = blocks
         self.backdrops = backdrops
         self.construction = construction
+        self.outing = outing
     }
 
     /// The one place real state turns into what's drawn.
@@ -78,7 +83,8 @@ public struct TownSnapshot: Equatable, Sendable {
         return TownSnapshot(level: level, features: features.subtracting(decor.hiddenFeatures), phase: phase,
                             lateNight: lateNight, decor: decor.visibleItems(level: level), season: season, weather: weather,
                             blocks: layout, backdrops: ThemePlanner.backdrops(blocks),
-                            construction: underConstruction ? (constructionLot ?? ThemePlanner.nextLot(after: layout)) : nil)
+                            construction: underConstruction ? (constructionLot ?? ThemePlanner.nextLot(after: layout)) : nil,
+                            outing: ThemePlanner.leadingTheme(Array(blocks.prefix(ThemePlanner.lotCenters.count))))
     }
 
     public var residentCount: Int {
