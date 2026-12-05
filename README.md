@@ -9,6 +9,8 @@
 
 **[⬇ 내려받기 (최신 릴리스)](https://github.com/aquariusmin/oddly-town/releases)** · [설치 안내 / Install guide](docs/INSTALL.md) — Apple 공증 전 베타라 처음 한 번 "그래도 열기"가 필요합니다.
 
+**[☕ Ko-fi로 후원하기](https://ko-fi.com/oddlytown)** — 후원금은 먼저 Apple 개발자 등록($99/년)에 씁니다. 등록되면 "그래도 열기" 없이 바로 열리는 공증된 정식 앱을 냅니다(공개 베타 → Apple 개발자 등록 → 정식 앱 출시).
+
 ![에셋 프리뷰](docs/art-preview.png)
 
 *위 이미지는 `scripts/render-art-preview.py`로 픽셀맵을 렌더링한 **에셋 프리뷰**(Ambient Mode 기본 크기 280×120)이며 실제 앱 스크린샷이 아닙니다. 좌상: Level 1 / 우상: Level 3 + 모든 활동 시설 / 좌하: 밤 / 우하: Level 3 (활동 시설 없음).*
