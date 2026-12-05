@@ -475,7 +475,10 @@ def dock(img):
     for x in (54, 58, 62): vline(img, x, 15, 16, 0x8A5A34)
     vline(img, 62, 19, 22, K); px(img, 62, 22, 0x8A5A34)
     hline(img, 45, 51, 18, K); hline(img, 46, 50, 17, 0xD0644A); hline(img, 47, 49, 16, K)
-OUTING_PATH_X = 56                     # the side path's left edge; residents stand at its top (y 13)
+    vline(img, 63, 17, 26, K); fill(img, 62, 26, 3, 2, 0xF6D55C); px(img, 63, 28, K)   # lantern post
+    for i, x in enumerate(range(48, 53)): px(img, x, 27 + i % 2, K)                       # a gull
+OUTING_PATH_X = 56                     # the side path's stem; residents stand on its landing (y 13)
+OUTING_PATH_LEFT = 53                  # TownArt.outingPathLeft
 
 # The leading theme's spot at the end of the side path (one per town, ThemeArt.outing).
 # Generated alongside the Swift: keep the two in step.
@@ -508,7 +511,11 @@ def outing_garden_town(img, extras=True):
     fill(img, 45, 15, 12, 3, 0x8A5A34); fill(img, 46, 16, 10, 2, 0x6B4A3A); px(img, 47, 18, 0x63A84C)
     px(img, 47, 19, 0x8FC85A); px(img, 46, 19, 0x63A84C); px(img, 50, 18, 0x63A84C); px(img, 50, 19, 0x8FC85A)
     px(img, 49, 19, 0x63A84C); px(img, 53, 18, 0x63A84C); px(img, 53, 19, 0x8FC85A); px(img, 52, 19, 0x63A84C)
-    vline(img, 56, 18, 21, 0x8A5A34); px(img, 56, 21, 0xF3E6C8)
+    vline(img, 56, 18, 21, 0x8A5A34); px(img, 56, 21, 0xF3E6C8); vline(img, 47, 18, 26, 0x8A5A34)
+    vline(img, 54, 18, 26, 0x8A5A34); hline(img, 46, 55, 27, 0x8A5A34); px(img, 47, 20, 0x63A84C)
+    px(img, 47, 23, 0x63A84C); px(img, 54, 21, 0x63A84C); px(img, 54, 24, 0x63A84C); px(img, 48, 27, 0x63A84C)
+    px(img, 51, 27, 0x8FC85A); px(img, 53, 27, 0x63A84C); px(img, 46, 22, 0xD0644A); px(img, 55, 23, 0xD0644A)
+    px(img, 50, 26, 0xD0644A)
     if extras:
         fill(img, 59, 15, 3, 3, 0x5B8FD0); hline(img, 59, 61, 18, K); px(img, 58, 17, 0x5B8FD0)
         px(img, 62, 17, 0x6C7F99)
@@ -738,11 +745,12 @@ def town(blocks, night=False, garden=False):
         elif blocks: OUTINGS[lead](img)
     def overlay(img):
         if blocks:                                      # the side path to the spot, over the ground
-            for y in range(8, 17):
-                for x in (OUTING_PATH_X, OUTING_PATH_X + 1):
+            for r, row in enumerate(art.rows('outingPathRows')):          # TownArt.outingPathRows
+                for i, ch in enumerate(row):
+                    if ch != 'P': continue
                     c = art.pal['P']
                     if night: c = (int((c >> 16) * .5 + 41 * .5) << 16) | (int(((c >> 8) & 255) * .5 + 51 * .5) << 8) | int((c & 255) * .5 + 107 * .5)
-                    px(img, x, y, c)
+                    px(img, OUTING_PATH_LEFT + i, 15 - r, c)
         if night:
             for x, y, c in LIGHTS: px(img, x, y, c)
     art.EASEL_LEFT[0] = 44 if garden and blocks and lead_of(blocks) not in ('Harbor', 'Artist Hill') else 49

@@ -313,6 +313,9 @@ enum ThemeArt {
                 for x in [54, 58, 62] { c.vline(x, 15, 16, plankD) }
                 c.vline(62, 19, 22, C.k); c.px(62, 22, plankD)
                 c.hline(45, 51, 18, C.k); c.hline(46, 50, 17, 0xD0644A); c.hline(47, 49, 16, C.k)
+                // A lantern post at the jetty's end and a gull, so the low jetty shows.
+                c.vline(63, 17, 26, C.k); c.fill(62, 26, 3, 2, 0xF6D55C); c.px(63, 28, C.k)
+                for (i, x) in (48...52).enumerated() { c.px(x, 27 + i % 2, C.k) }
             case .artistHill:
                 c.fill(45, 15, 17, 7, 0xF3E6C8); c.hline(44, 62, 22, C.k); c.vline(44, 15, 21, C.k)
                 c.vline(62, 15, 21, C.k); c.fill(46, 17, 4, 3, 0xF29AB5); c.fill(51, 18, 3, 3, 0xF6D55C)
@@ -344,7 +347,11 @@ enum ThemeArt {
                 c.fill(45, 15, 12, 3, 0x8A5A34); c.fill(46, 16, 10, 2, 0x6B4A3A); c.px(47, 18, 0x63A84C)
                 c.px(47, 19, 0x8FC85A); c.px(46, 19, 0x63A84C); c.px(50, 18, 0x63A84C); c.px(50, 19, 0x8FC85A)
                 c.px(49, 19, 0x63A84C); c.px(53, 18, 0x63A84C); c.px(53, 19, 0x8FC85A); c.px(52, 19, 0x63A84C)
-                c.vline(56, 18, 21, 0x8A5A34); c.px(56, 21, 0xF3E6C8)
+                c.vline(56, 18, 21, 0x8A5A34); c.px(56, 21, 0xF3E6C8); c.vline(47, 18, 26, 0x8A5A34)
+                c.vline(54, 18, 26, 0x8A5A34); c.hline(46, 55, 27, 0x8A5A34); c.px(47, 20, 0x63A84C)
+                c.px(47, 23, 0x63A84C); c.px(54, 21, 0x63A84C); c.px(54, 24, 0x63A84C); c.px(48, 27, 0x63A84C)
+                c.px(51, 27, 0x8FC85A); c.px(53, 27, 0x63A84C); c.px(46, 22, 0xD0644A); c.px(55, 23, 0xD0644A)
+                c.px(50, 26, 0xD0644A)
                 if extras {
                     c.fill(59, 15, 3, 3, 0x5B8FD0); c.hline(59, 61, 18, C.k); c.px(58, 17, 0x5B8FD0)
                     c.px(62, 17, 0x6C7F99)

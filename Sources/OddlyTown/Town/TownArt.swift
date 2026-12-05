@@ -211,6 +211,21 @@ enum TownArt {
         "g...g....g...g...g...g",
     ]
 
+    /// The side path to the theme spot (`ThemeArt.outing`), left edge `outingPathLeft`, bottom
+    /// y 8: it flares where it leaves the main path, so the turn-off reads, and ends in a small
+    /// landing (y 13–15) where residents stand in front of the spot.
+    static let outingPathRows = [
+        ".PPPPPP.",
+        "PPPPPPPP",
+        ".PPPPPP.",
+        "...PP...",
+        "...PP...",
+        "...PP...",
+        "..PPPP..",
+        ".PPPPPP.",
+    ]
+    static let outingPathLeft: CGFloat = 53
+
     // Season props on the front strip, below the path (4d). Low (≤ 4 px) so they never hide
     // a resident, still (no animation), and only shown in their season (`seasonProps`).
     static let springTulipRows = [
