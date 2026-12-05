@@ -11,6 +11,7 @@ struct DemoState {
     var decor: DecorLayout
     var season: Season?         // nil = follow the real calendar (and the Seasons setting)
     var weather: Weather?       // nil = the real forecast for this town
+    var theme: TownTheme?       // nil = this town's own blocks; otherwise every block in this theme
 }
 
 /// Wires the pure core (growth, activity, behaviour, events, persistence) to the macOS
@@ -55,7 +56,7 @@ final class AppController: NSObject {
     private let idleThreshold: TimeInterval = 300
 
     init(environment: AppEnvironment) {
-        let engine = GrowthEngine(rules: .standard)
+        let engine = GrowthEngine(rules: .themed)
         let townStore = JSONFileStore<TownState>(url: environment.dataDirectory.appendingPathComponent("town.json"))
         let settingsStore = JSONFileStore<AppSettings>(url: environment.dataDirectory.appendingPathComponent("settings.json"))
 
@@ -91,7 +92,7 @@ final class AppController: NSObject {
         self.journal = journal
         self.state = loaded
         events = EventScheduler(start: Date())
-        classifier = ActivityClassifier(overrides: settings.categoryOverrides)
+        classifier = ActivityClassifier(overrides: settings.categoryOverrides, kindOverrides: settings.kindOverrides)
         model = AppModel(
             settings: settings,
             status: TownStatus(progress: engine.progress(of: loaded), remainingToday: nil,
@@ -272,11 +273,13 @@ final class AppController: NSObject {
 
     private func frontmostAppChanged(_ bundleID: String?) {
         let category = bundleID.map { classifier.category(forBundleID: $0) }
-        if let credit = accumulator.switchTo(category, at: Date()) { apply(credit) }
+        let kind = bundleID.map { classifier.kind(forBundleID: $0) }
+        if let credit = accumulator.switchTo(category, kind: kind, at: Date()) { apply(credit) }
     }
 
     private func apply(_ credit: ActivityCredit) {
-        state = engine.recordingActivity(state, category: credit.category, seconds: credit.seconds * environment.timeScale)
+        state = engine.recordingActivity(state, category: credit.category, seconds: credit.seconds * environment.timeScale,
+                                         kind: credit.kind)
     }
 
     func setTrackingEnabled(_ enabled: Bool) {
@@ -323,8 +326,8 @@ final class AppController: NSObject {
     private func settingsDidChange(from old: AppSettings, to new: AppSettings) {
         do { try settingsStore.save(new) } catch { NSLog("Oddly Town: could not save settings: %@", "\(error)") }
         overlay.apply(new)
-        if old.categoryOverrides != new.categoryOverrides {
-            classifier = ActivityClassifier(overrides: new.categoryOverrides)
+        if old.categoryOverrides != new.categoryOverrides || old.kindOverrides != new.kindOverrides {
+            classifier = ActivityClassifier(overrides: new.categoryOverrides, kindOverrides: new.kindOverrides)
         }
         if old.activityTrackingEnabled != new.activityTrackingEnabled {
             new.activityTrackingEnabled ? startTracking() : stopTracking()
@@ -494,7 +497,8 @@ final class AppController: NSObject {
         let newSeason = journal.noteSeason(snapshot.season)
         if let newSeason { writeJournal(newSeason) } else if seasonBefore != journal.lastSeason { saveJournal() }
         let moments = journalWatcher.changes(level: engine.level(of: state), unlocked: engine.unlockedFeatures(of: state),
-                                             weather: snapshot.weather, snowedThisSeason: journal.snowedThisSeason)
+                                             weather: snapshot.weather, snowedThisSeason: journal.snowedThisSeason,
+                                             blocks: state.blocks)
         for moment in moments { writeJournal(moment) }
     }
 
@@ -529,12 +533,12 @@ final class AppController: NSObject {
 
     private func confirmResetActivity() {
         guard confirm("Erase activity history?",
-                      "All saved category times are deleted. Buildings that came from activity will disappear, along with their journal lines; time-based growth is kept.",
+                      "All saved category times are deleted. Buildings that came from activity will disappear and the buildings behind town turn to farmland, along with their journal lines; time-based growth is kept.",
                       action: "Erase") else { return }
-        state.activitySeconds = [:]
+        state = state.forgettingActivity()
         // Buildings that came from activity leave the journal too, so it can't hint at app use.
         let activityKeys = Set(engine.rules.activityUnlocks.map { JournalMoment.arrived($0.feature).key })
-        journal.removeEntries { activityKeys.contains($0.key) }
+        journal.removeEntries { activityKeys.contains($0.key) || $0.key.hasPrefix("block:") }
         saveJournal()
         publishJournal()
         accumulator = ActivityAccumulator()
@@ -568,10 +572,18 @@ final class AppController: NSObject {
                 phase: demo.phase ?? DayPhase.at(now),
                 lateNight: demo.phase == nil && TownSnapshot.isLateNight(now),
                 season: season,
-                weather: demo.weather ?? WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed)
+                weather: demo.weather ?? WeatherForecast.weather(at: now, season: season, seed: state.weatherSeed),
+                blocks: demoBlocks(demo)
             )
         }
         return TownSnapshot.make(state: state, engine: engine, now: now, seasons: model.settings.seasons)
+    }
+
+    /// The demo level's blocks: all in the chosen theme, or this town's own (Countryside past them).
+    private func demoBlocks(_ demo: DemoState) -> [TownTheme] {
+        let count = engine.blockCount(forLevel: demo.level)
+        if let theme = demo.theme { return Array(repeating: theme, count: count) }
+        return (0..<count).map { state.blocks.indices.contains($0) ? state.blocks[$0] : .countryside }
     }
 
     private func demoUnlocked(_ demo: DemoState) -> Set<TownFeature> {
@@ -614,7 +626,8 @@ final class AppController: NSObject {
             unlocked: unlocked,
             isDemo: demo != nil,
             season: snapshot.season,
-            weather: snapshot.weather
+            weather: snapshot.weather,
+            nextBlock: demo == nil ? engine.blockForecast(state) : nil
         )
         let decor = demo?.decor ?? state.decor
         if model.decor != decor { model.decor = decor }
@@ -699,6 +712,12 @@ final class AppController: NSObject {
         guard demo != nil else { return }
         stopDemoCycle()
         demo?.phase = phase
+        refresh()
+    }
+
+    func setDemoTheme(_ theme: TownTheme?) {
+        guard demo != nil else { return }
+        demo?.theme = theme
         refresh()
     }
 

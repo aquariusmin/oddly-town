@@ -31,6 +31,26 @@ enum RenderCheck {
         let everything = Set(TownFeature.allCases)
         let levelTwo: Set<TownFeature> = [.youngTree, .picketFence, .wildflowers, .lamppost, .secondResident]
         let decor: [Int: DecorItem] = [0: .bench, 1: .lantern, 2: .flowerBox, 3: .signpost]
+        let villageFeatures: Set<TownFeature> = levelTwo.union([.secondHouse, .well, .thirdResident])
+        func themed(_ blocks: [TownTheme], _ phase: DayPhase = .day, season: Season = .summer) -> TownSnapshot {
+            TownSnapshot(level: 3 + blocks.count, features: villageFeatures, phase: phase, season: season,
+                         blocks: ThemePlanner.layout(blocks), backdrops: ThemePlanner.backdrops(blocks))
+        }
+        let mixed: [TownTheme] = [.metropolis, .metropolis, .harbor, .metropolis, .harbor, .metropolis, .metropolis]
+        var themeTowns: [(String, TownSnapshot)] = [
+            ("theme-metropolis-l4", themed([.metropolis])),
+            ("theme-metropolis-l7", themed(Array(repeating: .metropolis, count: 4))),
+            ("theme-metropolis-night", themed(Array(repeating: .metropolis, count: 7), .night)),
+            ("theme-mixed-city-harbor", themed(mixed)),
+            ("theme-countryside-winter", themed(Array(repeating: .countryside, count: 7), season: .winter)),
+        ]
+        for theme in TownTheme.allCases {
+            themeTowns.append(("theme-\(theme.rawValue)", themed(Array(repeating: theme, count: 7))))
+        }
+        var building = themed([.metropolis, .harbor])
+        building.construction = ThemePlanner.nextLot(after: building.blocks)
+        themeTowns.append(("theme-construction", building))
+
         let towns: [(String, TownSnapshot)] = [
             ("day-summer-level1", TownSnapshot(level: 1, features: [], phase: .day)),
             ("dawn-spring-level2", TownSnapshot(level: 2, features: levelTwo, phase: .dawn, season: .spring)),
@@ -40,7 +60,7 @@ enum RenderCheck {
                                                season: .winter, weather: .snow)),
             ("latenight-summer-full", TownSnapshot(level: 3, features: everything, phase: .night, lateNight: true,
                                                    decor: decor)),
-        ]
+        ] + themeTowns
 
         var lines = ["Oddly Town render check · SpriteKit vs bitmap compositor · \(device.name)"]
         var worstShare = 0.0
@@ -68,7 +88,7 @@ enum RenderCheck {
             }
             let share = Double(major) / Double(w * h) * 100
             worstShare = max(worstShare, share)
-            let label = name.padding(toLength: 22, withPad: " ", startingAt: 0)
+            let label = name.padding(toLength: 26, withPad: " ", startingAt: 0)
             lines.append(label + String(format: " %3d sprites  differ >32: %5.2f%% (%4d px)  3–32: %4d px  max %3d",
                                         sprites.count, share, major, minor, worst))
             writeComparison(reference: reference, ours: ours, marks: marks, width: w, height: h,

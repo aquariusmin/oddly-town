@@ -29,6 +29,11 @@ struct StatusView: View {
                 } else {
                     Text("Fully grown for this version.").font(.callout).foregroundStyle(.secondary)
                 }
+                if let next = status.nextBlock, !status.isDemo {
+                    Text(next.text)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let today = status.remainingToday, !status.isDemo {
                     Text(today > 0
                          ? "Growth left today: \(DurationText.short(today))"

@@ -23,6 +23,8 @@ public enum TownSpot: Hashable, Sendable {
     case seat(slot: Int)
     case wander(Int)
     case well, plaza, workshop, artGarden, readingNook
+    /// The harbor jetty at the end of a side path (a town with a Harbor block).
+    case dock
 
     public static let wanderCount = 7
 }
@@ -30,6 +32,8 @@ public enum TownSpot: Hashable, Sendable {
 public enum ResidentActivity: String, CaseIterable, Sendable {
     case walking, idle, sitting, working, socializing, returningHome
     case reading, admiringFlowers, celebrating
+    /// Standing at the harbor jetty, looking at the water. Last, so older seeds pick as before.
+    case visitingDock
 
     public var displayName: String {
         switch self {
@@ -42,6 +46,7 @@ public enum ResidentActivity: String, CaseIterable, Sendable {
         case .reading: return "Reading at the nook"
         case .admiringFlowers: return "Admiring the flowers"
         case .celebrating: return "Celebrating"
+        case .visitingDock: return "At the jetty"
         }
     }
 
@@ -58,6 +63,7 @@ public enum ResidentActivity: String, CaseIterable, Sendable {
         case .reading: return 20...45
         case .admiringFlowers: return 12...25
         case .celebrating: return 14...24
+        case .visitingDock: return 10...20
         }
     }
 }
@@ -85,20 +91,24 @@ public struct LifeContext: Equatable, Sendable {
     public var seatSlots: [Int]
     public var season: Season
     public var weather: Weather
+    /// The town has a Harbor block, so the jetty's side path is there.
+    public var hasDock: Bool
 
     public init(phase: DayPhase, lateNight: Bool, features: Set<TownFeature>, seatSlots: [Int],
-                season: Season = .summer, weather: Weather = .clear) {
+                season: Season = .summer, weather: Weather = .clear, hasDock: Bool = false) {
         self.phase = phase
         self.lateNight = lateNight
         self.features = features
         self.seatSlots = seatSlots
         self.season = season
         self.weather = weather
+        self.hasDock = hasDock
     }
 
     public init(snapshot: TownSnapshot) {
         self.init(phase: snapshot.phase, lateNight: snapshot.lateNight, features: snapshot.features,
-                  seatSlots: snapshot.seatSlots, season: snapshot.season, weather: snapshot.weather)
+                  seatSlots: snapshot.seatSlots, season: snapshot.season, weather: snapshot.weather,
+                  hasDock: snapshot.blocks.contains { $0.theme == .harbor })
     }
 }
 
@@ -118,13 +128,16 @@ public enum ResidentBehaviorRules {
         .festivalBunting: FeatureActivity(activity: .celebrating, spot: .plaza, weight: 1.5),
     ]
 
+    /// Weight of a jetty visit (dawn to dusk) once the town has a Harbor block.
+    public static let dockWeight = 2.5
+
     /// Rain or snow: outdoor activities are scaled down and staying in becomes likely.
     /// Rain keeps people in more than snow does.
     public static let wetFactors: [Weather: [ResidentActivity: Double]] = [
         .rain: [.walking: 0.3, .idle: 0.5, .sitting: 0.3, .admiringFlowers: 0.2, .celebrating: 0.3,
-                .socializing: 0.6, .reading: 0.6],
+                .socializing: 0.6, .reading: 0.6, .visitingDock: 0.2],
         .snow: [.walking: 0.6, .idle: 0.8, .sitting: 0.3, .admiringFlowers: 0.3, .celebrating: 0.7,
-                .socializing: 0.8, .reading: 0.6],
+                .socializing: 0.8, .reading: 0.6, .visitingDock: 0.4],
     ]
     /// Weight added to `.returningHome` during a shower, outside the evening.
     public static let wetHomeWeight: [Weather: Double] = [.rain: 4, .snow: 2]
@@ -160,6 +173,9 @@ public enum ResidentBehaviorRules {
                 if entry.activity == .celebrating && context.phase == .dawn { continue }
                 w[entry.activity, default: 0] += entry.weight
             }
+        }
+        if context.hasDock && context.phase != .night {
+            w[.visitingDock, default: 0] += dockWeight
         }
         if let factors = wetFactors[context.weather] {
             for (activity, factor) in factors where w[activity] != nil { w[activity]! *= factor }
@@ -296,6 +312,7 @@ public struct TownLife: Sendable {
         case .reading: return .readingNook
         case .admiringFlowers: return .artGarden
         case .celebrating, .socializing: return .plaza
+        case .visitingDock: return .dock
         }
     }
 
