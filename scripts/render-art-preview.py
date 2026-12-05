@@ -75,10 +75,12 @@ def draw(img, rs, left, base, p=pal, only=None, role=None):
             if ch in p:
                 x=int(left)+rx; y=H-1-(int(base)+h-1-ry)
                 if 0<=x<W and 0<=y<H: img.putpixel((x,y),(p[ch]>>16,(p[ch]>>8)&255,p[ch]&255,255))
-def scene(level3=True, activity=True, night=False):
+def scene(level3=True, activity=True, night=False, backdrop=None, overlay=None):
+    # backdrop(img): drawn behind the ground and the village; overlay(img): after the night tint.
     img=Image.new('RGBA',(W,H),(0,0,0,0))
     draw(img, rows('sunRows') if not night else rows('moonRows'), 126, 49, pal if not night else {'c':0xF4F1DE})
     draw(img, rows('cloudRows'), 18, 47); draw(img, rows('smallCloudRows'), 82, 53)
+    if backdrop: backdrop(img)
     draw(img, ground(), 0, 0, role='ground')
     tree=rows('treeRows'); draw(img,tree,8-5,12,role='foliage'); draw(img,tree,39-5,12,role='foliage')
     cot=rows('cottageRows'); draw(img,['PP']*6,21,8,role='ground'); draw(img,cot,14,13,role='structure')
@@ -126,24 +128,29 @@ def scene(level3=True, activity=True, night=False):
                 if a: px[x,y]=(int(r*.5+41*.5),int(g*.5+51*.5),int(b*.5+107*.5),a)
         for left,rs in [(14,cot),(78,rows('blueHouseRows')),(99,rows('workshopRows')),(118,rows('readingNookRows'))]:
             draw(img, rs, left, 13, {'y':0xFFD36E}, only={'y'})
+    if overlay: overlay(img)
     return img.resize((W*S,H*S), Image.NEAREST)
-out=Image.new("RGBA",(280*2+20, 120*2+20),(236,236,240,255))
-dark=Image.new("RGBA",(280,120),(40,44,52,255))
-out.paste(scene(False,False), (0,0), scene(False,False))
-out.paste(scene(True,True), (300,0), scene(True,True))
-out.paste(dark,(0,140)); out.paste(scene(True,True,night=True),(0,140),scene(True,True,night=True))
-out.paste(dark,(300,140)); out.paste(scene(True,False),(300,140),scene(True,False))
-out.save(sys.argv[2])
+def main():
+    out=Image.new("RGBA",(280*2+20, 120*2+20),(236,236,240,255))
+    dark=Image.new("RGBA",(280,120),(40,44,52,255))
+    out.paste(scene(False,False), (0,0), scene(False,False))
+    out.paste(scene(True,True), (300,0), scene(True,True))
+    out.paste(dark,(0,140)); out.paste(scene(True,True,night=True),(0,140),scene(True,True,night=True))
+    out.paste(dark,(300,140)); out.paste(scene(True,False),(300,140),scene(True,False))
+    out.save(sys.argv[2])
 
-if len(sys.argv) > 3:
-    def panel(season, night=False, level3=True):
-        global SEASON
-        SEASON=season; img=scene(level3, level3, night=night); SEASON='summer'
-        return img
-    sheet=Image.new("RGBA",(280*3+40, 120*2+20),(236,236,240,255))
-    cells=[(panel('spring'),0,0),(panel('summer'),300,0),(panel('autumn'),600,0),
-           (panel('winter'),0,140),(panel('winter',night=True),300,140),(panel('winter',level3=False),600,140)]
-    for img,x,y in cells:
-        sheet.paste(dark if (x,y)==(300,140) else Image.new("RGBA",(280,120),(236,236,240,255)),(x,y))
-        sheet.paste(img,(x,y),img)
-    sheet.save(sys.argv[3])
+    if len(sys.argv) > 3:
+        def panel(season, night=False, level3=True):
+            global SEASON
+            SEASON=season; img=scene(level3, level3, night=night); SEASON='summer'
+            return img
+        sheet=Image.new("RGBA",(280*3+40, 120*2+20),(236,236,240,255))
+        cells=[(panel('spring'),0,0),(panel('summer'),300,0),(panel('autumn'),600,0),
+               (panel('winter'),0,140),(panel('winter',night=True),300,140),(panel('winter',level3=False),600,140)]
+        for img,x,y in cells:
+            sheet.paste(dark if (x,y)==(300,140) else Image.new("RGBA",(280,120),(236,236,240,255)),(x,y))
+            sheet.paste(img,(x,y),img)
+        sheet.save(sys.argv[3])
+
+if __name__ == '__main__':
+    main()
